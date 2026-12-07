@@ -1,49 +1,145 @@
-import { DayRoutine } from "./types";
+import { DayRoutine, ExerciseDef } from "./types";
 
 /**
  * Session templates offered when starting a new session.
  * Saved sessions keep their own copy (`dayRoutine`), so editing or removing
  * a template never changes past sessions.
  */
+
+// Bloc 2 rules, repeated in notes: RPE 7-8 on every set, a set at RPE 9 ends the exercise,
+// progress only if last week's sets all stayed at RPE 8 or below.
+
+const pullWarmup: ExerciseDef[] = [
+  { id: "b2-wu-neck", name: "Mobilité cervicale (rotations, chin tucks)", tag: "prehab", prescription: "2 min", rest: "", type: "time" },
+  { id: "b2-wu-bands", name: "Écartés élastique", tag: "prehab", prescription: "2 × 15", rest: "", type: "reps" },
+  { id: "b2-wu-scap", name: "Tractions scapulaires", tag: "prehab", prescription: "2 × 10", rest: "", type: "reps" },
+  { id: "b2-wu-disloc", name: "Dislocations épaules", tag: "prehab", prescription: "2 × 12", rest: "", type: "reps" },
+  { id: "b2-wu-wrists", name: "Cercles + étirements poignets", tag: "prehab", prescription: "2 min", rest: "", type: "time" },
+  { id: "b2-wu-hs", name: "Équilibre libre — pratique", tag: "prehab", prescription: "5 min", rest: "", note: "Pratique espacée du handstand : kick-ups et équilibre, zéro fatigue. Pas de HSPU ici.", type: "time" },
+];
+
+const pushWarmup: ExerciseDef[] = [
+  { id: "b2-wu-neck", name: "Mobilité cervicale (rotations, chin tucks)", tag: "prehab", prescription: "2 min", rest: "", type: "time" },
+  { id: "b2-wu-wrists5", name: "Échauffement poignets", tag: "prehab", prescription: "5 min", rest: "", note: "Parallettes si douleur aux poignets.", type: "time" },
+  { id: "b2-wu-shoulders", name: "Rotations articulaires épaules", tag: "prehab", prescription: "2 × 5 chaque sens", rest: "", type: "reps" },
+  { id: "b2-wu-pike", name: "Pike push-ups (échauffement)", tag: "prehab", prescription: "2 × 6", rest: "", type: "reps" },
+  { id: "b2-wu-wallhs", name: "Équilibre au mur", tag: "prehab", prescription: "2 × 20s", rest: "", type: "hold" },
+];
+
 export const templates: DayRoutine[] = [
   {
-    id: "force",
-    label: "Force lestée",
-    focus: "Tractions + Dips lestés — progression linéaire",
-    tags: ["acc"],
+    id: "b2-pull-vol",
+    label: "Tirage — Volume",
+    focus: "Front lever volume · RPE 7-8",
+    tags: ["fl"],
     sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
       {
-        title: "Échauffement",
-        tag: "prehab",
+        title: "Front Lever",
+        tag: "fl",
         exercises: [
-          { id: "f-warmup-1", name: "Mobilité cervicale (rotations, chin tucks)", tag: "prehab", prescription: "2 min", rest: "", note: "Nuque pas 100%, prendre le temps.", type: "time" },
-          { id: "f-warmup-2", name: "Dislocations épaules", tag: "prehab", prescription: "2 × 12", rest: "", type: "reps" },
-          { id: "f-warmup-3", name: "Tractions scapulaires", tag: "prehab", prescription: "2 × 8", rest: "", type: "reps" },
-          { id: "f-warmup-4", name: "Tractions bodyweight (échauffement)", tag: "prehab", prescription: "1 × 5", rest: "", type: "reps" },
-          { id: "f-warmup-5", name: "Dips bodyweight (échauffement)", tag: "prehab", prescription: "1 × 8", rest: "", type: "reps" },
+          { id: "b2-pv-fl-1", name: "FL complet sans assistance", tag: "fl", prescription: "5 × 3s", rest: "2.5 min", note: "S1 : 4×3s · S2 : 5×3s · S3 : 6×3s · S4 : 6×4s. Garde 1-2s en réserve (RPE 8). Une série à RPE 9 = on arrête l'exercice. Lâche dès que les hanches tombent.", type: "hold" },
+          { id: "b2-pv-fl-2", name: "FL assisté élastique (bande légère)", tag: "fl", prescription: "3 × 10-12s", rest: "2 min", note: "S1 : 2 séries. RPE 7-8, corps droit, omoplates rétractées.", type: "hold" },
+          { id: "b2-pv-fl-3", name: "FL excentriques (descente lente)", tag: "fl", prescription: "3 × 3 reps (5s)", rest: "2 min", note: "S1 : 2 séries. Descente 5s contrôlée. Stop si la descente accélère.", type: "reps" },
         ],
       },
       {
-        title: "Tractions lestées",
+        title: "Force — maintien",
         tag: "acc",
         exercises: [
-          { id: "f-pull-1", name: "Tractions lestées", tag: "acc", prescription: "4 × 3-5", rest: "3 min", note: "Si 4 reps à la 4ème série → +1 kg prochaine séance. Descente contrôlée 2s.", type: "reps" },
+          { id: "b2-pv-acc-1", name: "Tractions lestées (maintenance)", tag: "acc", prescription: "2 × 4 à +35 kg", rest: "3 min", note: "Charge fixe tout le bloc, RPE 7. Pas de +1 kg.", type: "reps" },
+          { id: "b2-pv-acc-2", name: "Dragon flags", tag: "core", prescription: "2 × 5", rest: "90s", note: "Montée et descente contrôlées. Stop si la nuque tire.", type: "reps" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "b2-push-vol",
+    label: "Poussée — Volume",
+    focus: "HSPU volume · RPE 7-8",
+    tags: ["hspu"],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pushWarmup },
+      {
+        title: "HSPU libre — Skill",
+        tag: "hspu",
+        exercises: [
+          { id: "b2-sv-hspu-1", name: "Tentatives HSPU libres", tag: "hspu", prescription: "6 × 1", rest: "2 min", note: "S1 : 5 tentatives. Qualité avant tout. 2 échecs d'affilée = on arrête l'exercice pour aujourd'hui.", type: "reps" },
         ],
       },
       {
-        title: "Dips lestés",
-        tag: "acc",
+        title: "HSPU mur — Force",
+        tag: "hspu",
         exercises: [
-          { id: "f-push-1", name: "Dips lestés", tag: "acc", prescription: "4 × 3-5", rest: "3 min", note: "Si 4 reps à la 4ème série → +1 kg prochaine séance. Amplitude complète.", type: "reps" },
+          { id: "b2-sv-hspu-2", name: "HSPU au mur (amplitude complète)", tag: "hspu", prescription: "4 × 5", rest: "2.5 min", note: "S1 : 3×5 · S2 : 4×5 · S3-S4 : 4×6 si RPE ≤ 8. Garde 2 reps en réserve.", type: "reps" },
+          { id: "b2-sv-hspu-3", name: "Négatives HSPU (libres)", tag: "hspu", prescription: "3 × 2 (5s descente)", rest: "2 min", note: "S1 : 2 séries. Descente lente, sortie propre.", type: "reps" },
+          { id: "b2-sv-hspu-4", name: "Équilibre libre (maintien)", tag: "hspu", prescription: "3 × max propre", rest: "90s", note: "Descends avant de tomber. Gainé, pas de cambrure.", type: "hold" },
         ],
       },
       {
-        title: "Finisher (10-15 min)",
+        title: "Force — maintien",
         tag: "acc",
         exercises: [
-          { id: "f-fin-1", name: "Rowing", tag: "acc", prescription: "2 × 8-10", rest: "90s", note: "Haltère ou barre. Élastique un bras si pas de poids.", type: "reps" },
-          { id: "f-fin-2", name: "Pike push-ups (pieds surélevés, déficit)", tag: "acc", prescription: "2 × 8-10", rest: "90s", type: "reps" },
-          { id: "f-fin-3", name: "Face pulls / élévations inversées", tag: "acc", prescription: "2 × 12-15", rest: "60s", note: "Poids léger. Santé des épaules.", type: "reps" },
+          { id: "b2-sv-acc-1", name: "Dips lestés", tag: "acc", prescription: "3 × 4 à +50 kg", rest: "3 min", note: "Charge fixe tout le bloc, RPE 7. Pas de +1 kg.", type: "reps" },
+          { id: "b2-sv-acc-2", name: "Face pulls / élévations inversées", tag: "acc", prescription: "2 × 15", rest: "60s", note: "Léger. Santé des épaules.", type: "reps" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "b2-pull-int",
+    label: "Tirage — Intensité",
+    focus: "Front lever intensité · RPE 8 max",
+    tags: ["fl"],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
+      {
+        title: "Front Lever",
+        tag: "fl",
+        exercises: [
+          { id: "b2-pi-fl-1", name: "FL complet sans assistance", tag: "fl", prescription: "4 × 4s", rest: "3 min", note: "S1 : 3×4s · S2 : 4×4s · S3 : 4×4-5s · S4 : 4×5s. Arrête 1s avant de perdre la forme (RPE 8). Jamais de max.", type: "hold" },
+          { id: "b2-pi-fl-2", name: "FL raises (suspension → FL → retour)", tag: "fl", prescription: "3 × 4", rest: "2.5 min", note: "S1 : 2 séries. S3-S4 : 3×5 si RPE ≤ 8. Bras tendus, reps propres.", type: "reps" },
+          { id: "b2-pi-fl-3", name: "FL assisté élastique (bande légère)", tag: "fl", prescription: "2 × 10s", rest: "2 min", note: "Facile, pour finir sur de la qualité.", type: "hold" },
+        ],
+      },
+      {
+        title: "Force — maintien",
+        tag: "acc",
+        exercises: [
+          { id: "b2-pi-acc-1", name: "Tractions archer", tag: "acc", prescription: "3 × 3 chaque bras", rest: "2 min", note: "Garde 2 reps en réserve.", type: "reps" },
+          { id: "b2-pi-acc-2", name: "Dragon flags", tag: "core", prescription: "2 × 5", rest: "90s", note: "Montée et descente contrôlées. Stop si la nuque tire.", type: "reps" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "b2-push-int",
+    label: "Poussée — Intensité",
+    focus: "HSPU intensité · RPE 8 max",
+    tags: ["hspu"],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pushWarmup },
+      {
+        title: "HSPU libre — Skill",
+        tag: "hspu",
+        exercises: [
+          { id: "b2-si-hspu-1", name: "HSPU libres (singles)", tag: "hspu", prescription: "6 × 1", rest: "2 min", note: "S1 : 5 singles. Objectif 5/6 propres. 2 échecs d'affilée = on arrête l'exercice pour aujourd'hui.", type: "reps" },
+        ],
+      },
+      {
+        title: "HSPU mur — Intensité",
+        tag: "hspu",
+        exercises: [
+          { id: "b2-si-hspu-2", name: "HSPU mur (déficit si prêt)", tag: "hspu", prescription: "4 × 4 (déficit 5 cm)", rest: "3 min", note: "S1 : 3×4 sans déficit · S2 : 4×4 déficit 5 cm · S3-S4 : 4×5 si RPE ≤ 8.", type: "reps" },
+          { id: "b2-si-hspu-3", name: "HSPU mur — maintien bas", tag: "hspu", prescription: "3 × 10s", rest: "2 min", note: "S1 : 2 séries. S3-S4 : 3×12s. Pousse activement, RPE 8.", type: "hold" },
+          { id: "b2-si-hspu-4", name: "Équilibre libre (maintien)", tag: "hspu", prescription: "3 × max propre", rest: "90s", note: "Descends avant de tomber.", type: "hold" },
+        ],
+      },
+      {
+        title: "Force — maintien",
+        tag: "acc",
+        exercises: [
+          { id: "b2-si-acc-1", name: "Dips lestés (lourd)", tag: "acc", prescription: "3 × 3 à +55 kg", rest: "3 min", note: "Charge fixe tout le bloc, RPE 7-8. Pas de +1 kg.", type: "reps" },
         ],
       },
     ],
@@ -67,7 +163,7 @@ export const templates: DayRoutine[] = [
         title: "Front Lever — Maintien",
         tag: "fl",
         exercises: [
-          { id: "b-fl-1", name: "FL complet sans assistance", tag: "fl", prescription: "3 × max", rest: "3 min", note: "Pas de record, juste maintenir le pattern. Lâche proprement.", type: "hold" },
+          { id: "b-fl-1", name: "FL complet sans assistance", tag: "fl", prescription: "3 × 3s", rest: "3 min", note: "Pas de record, juste maintenir le pattern. Lâche proprement.", type: "hold" },
           { id: "b-fl-2", name: "FL assisté élastique (maintien)", tag: "fl", prescription: "2 × 10s", rest: "2 min", note: "Élastique épais, facile. Omoplates rétractées, corps droit.", type: "hold" },
         ],
       },
@@ -76,7 +172,7 @@ export const templates: DayRoutine[] = [
         tag: "hspu",
         exercises: [
           { id: "b-hspu-1", name: "HSPU libres (singles)", tag: "hspu", prescription: "5 × 1", rest: "2 min", note: "Retrouver le groove. Kick-up propre, descente contrôlée.", type: "reps" },
-          { id: "b-hspu-2", name: "Équilibre libre (maintien)", tag: "hspu", prescription: "3 × max", rest: "90s", note: "Tranquille, travail de balance.", type: "hold" },
+          { id: "b-hspu-2", name: "Équilibre libre (maintien)", tag: "hspu", prescription: "3 × max propre", rest: "90s", note: "Tranquille, travail de balance.", type: "hold" },
         ],
       },
     ],

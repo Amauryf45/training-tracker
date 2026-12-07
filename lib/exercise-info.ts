@@ -55,17 +55,17 @@ const exerciseInfoMap: Record<string, ExerciseInfo> = {
     ],
   },
   "FL complet sans assistance": {
-    description: "Front lever complet sans élastique. C'est ton exercice de test / drive neural — effort total, forme parfaite, séries limitées. Uniquement les jours d'intensité.",
+    description: "Front lever complet sans élastique, en maintiens courts et sous-maximaux : tu t'arrêtes avec 1-2 secondes en réserve (RPE 8). Assez intense pour faire progresser muscles et tendons, sans forcer.",
     cues: [
       "Tirer jusqu'à la position depuis la suspension inversée ou la suspension",
       "Rétraction scapulaire complète, fessiers serrés, pointes de pieds",
-      "Tenir tant que la forme est parfaite — lâcher dès que les hanches tombent",
-      "La qualité prime sur la durée — un 2s propre bat un 4s tremblant",
+      "Tenir la durée prescrite, pas plus — lâcher dès que les hanches tombent",
+      "La qualité prime sur la durée — un 3s propre bat un 5s tremblant",
     ],
     mistakes: [
-      "Forcer au-delà de l'échec — si les hanches tombent, c'est fini, lâcher",
-      "Trop de séries — 3 max en jour d'intensité, la fatigue du SNC s'accumule vite",
-      "Faire ça à chaque séance — les jours volume doivent utiliser l'élastique",
+      "Chercher le max à chaque série — les tests se font en semaine de deload",
+      "Continuer après une série à RPE 9 — on arrête l'exercice pour la séance",
+      "Ajouter des séries parce que ça va bien — les tendons s'adaptent plus lentement que les muscles",
     ],
   },
   "FL raises (suspension → FL → retour)": {

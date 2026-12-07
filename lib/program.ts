@@ -20,7 +20,7 @@ export interface Block {
   byDate?: Record<string, PlannedSession>;
 }
 
-const force: PlannedSession = { label: "Force lestée", tags: ["acc"], template: "force" };
+const force: PlannedSession = { label: "Force lestée", tags: ["acc"] };
 
 export const blocks: Block[] = [
   {
@@ -59,6 +59,34 @@ export const blocks: Block[] = [
       "2026-11-05": force,
       "2026-11-09": force,
       "2026-11-11": force,
+    },
+  },
+  {
+    name: "Vacances — Mobilité",
+    short: "Vacances",
+    start: "2026-11-13",
+    end: "2026-12-06",
+  },
+  {
+    name: "Bloc 2 — FL + HSPU (RPE 8 max)",
+    short: "Bloc 2",
+    start: "2026-12-07",
+    end: "2027-01-03",
+    byWeekday: {
+      1: { label: "Tirage — Volume", tags: ["fl"], template: "b2-pull-vol" },
+      2: { label: "Poussée — Volume", tags: ["hspu"], template: "b2-push-vol" },
+      4: { label: "Tirage — Intensité", tags: ["fl"], template: "b2-pull-int" },
+      5: { label: "Poussée — Intensité", tags: ["hspu"], template: "b2-push-int" },
+    },
+  },
+  {
+    name: "Bloc 2 — Deload + Tests",
+    short: "Deload",
+    start: "2027-01-04",
+    end: "2027-01-10",
+    byWeekday: {
+      1: { label: "Deload Tirage + test FL", tags: ["fl"] },
+      2: { label: "Deload Poussée + test HSPU", tags: ["hspu"] },
     },
   },
 ];

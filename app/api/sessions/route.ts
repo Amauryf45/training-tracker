@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   }
   const countParam = params.get("count");
   const count = countParam ? Number.parseInt(countParam, 10) : undefined;
-  return NextResponse.json(await getSessions(count, params.get("includeDeleted") === "1"));
+  const includeDeleted = params.get("includeDeleted") === "1" && requireWriteKey(req) === null;
+  return NextResponse.json(await getSessions(count, includeDeleted));
 }
 
 export async function POST(req: NextRequest) {
