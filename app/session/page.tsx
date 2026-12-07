@@ -261,7 +261,7 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
           <span className="w-7 h-7 rounded-full border-2 border-[var(--border)] shrink-0" />
         )}
         <div className="flex-1 min-w-0">
-          <div className={`font-medium text-sm truncate ${done ? "line-through text-[var(--text-dim)]" : "text-[var(--foreground)]"}`}>{exercise.name}</div>
+          <div className={`font-medium text-sm ${done ? "line-through text-[var(--text-dim)]" : "text-[var(--foreground)]"}`}>{exercise.name}</div>
           <div className="text-xs text-[var(--text-dim)]">{exercise.prescription}</div>
         </div>
         {info && <button onClick={() => setShowInfo(true)} className="text-[var(--text-dim)] text-lg shrink-0 px-1">ⓘ</button>}
@@ -275,9 +275,9 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
       <button onClick={() => setExpanded(!expanded)} className="w-full text-left">
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-sm text-[var(--foreground)] truncate">{exercise.name}</div>
+            <div className="font-semibold text-sm text-[var(--foreground)]">{exercise.name}</div>
             <div className="text-xs text-[var(--text-dim)] mt-0.5">
-              {exercise.prescription}{exercise.rest && ` · ${exercise.rest} repos`}
+              {exercise.prescription}{exercise.rest && (isRun ? ` · récup ${exercise.rest} en footing très lent` : ` · ${exercise.rest} repos`)}
             </div>
           </div>
           <div className="flex items-center gap-2 ml-2 shrink-0">
@@ -628,14 +628,27 @@ function SessionContent() {
 
       <h1 className="text-xl font-extrabold text-[var(--foreground)] mb-0.5">{day.label}</h1>
       {readOnly ? (
-        <p className="text-sm text-[var(--text-dim)] mb-6">{formatLong(date)}{day.focus && ` · ${day.focus}`}</p>
+        <p className="text-sm text-[var(--text-dim)] mb-1">{formatLong(date)}</p>
       ) : (
-        <div className="flex items-center gap-2 mb-6">
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="text-sm bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-2 py-1 text-[var(--foreground)]" />
-          {day.focus && <span className="text-xs text-[var(--text-dim)] truncate">{day.focus}</span>}
+        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
+          className="block text-sm bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-2 py-1 mb-1.5 text-[var(--foreground)]" />
+      )}
+      {day.focus && <p className="text-sm text-[var(--text-dim)]">{day.focus}</p>}
+
+      {day.brief && (
+        <div className="border border-[var(--orange)]/40 bg-[var(--orange-bg)]/50 rounded-2xl p-4 mt-4">
+          <h2 className="text-xs font-bold text-[var(--orange)] uppercase tracking-widest mb-2">Déroulé de la séance</h2>
+          <ol className="space-y-2">
+            {day.brief.map((step, i) => (
+              <li key={i} className="flex gap-2 text-sm text-[var(--foreground)] leading-snug">
+                <span className="shrink-0 font-bold text-[var(--orange)]">{i + 1}.</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
+      <div className="mb-6" />
 
       {draftRestored && !readOnly && (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--orange-bg)] px-3 py-2 mb-4">

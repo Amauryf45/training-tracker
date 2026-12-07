@@ -1,125 +1,92 @@
 "use client";
 
 import { useState } from "react";
+import { templates } from "@/lib/templates";
+import { blocks } from "@/lib/program";
+import { easyRunTemplate, PACES, PHONE_NOTE, RUN_PLAN_END, RUN_PLAN_NAME, RUN_PLAN_START, runPlanWeeks } from "@/lib/run-plan";
+import { addDays, formatShort } from "@/lib/dates";
+import { DayRoutine } from "@/lib/types";
 
-type Tab = "plan" | "science" | "lifestyle";
+type Tab = "plan" | "course" | "science" | "lifestyle";
+
+const card = "bg-white border border-[var(--border)] rounded-2xl p-4 shadow-sm";
+
+function SessionDetail({ day, color }: { day: DayRoutine; color: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="bg-white border border-[var(--border)] rounded-xl shadow-sm border-l-[3px]" style={{ borderLeftColor: color }}>
+      <button onClick={() => setOpen(!open)} className="w-full text-left p-3 flex items-start justify-between gap-2">
+        <div>
+          <div className="text-sm font-bold">{day.label}</div>
+          <div className="text-xs text-[var(--text-dim)]">{day.focus}</div>
+        </div>
+        <span className="text-xs text-[var(--text-dim)] pt-1">{open ? "▲" : "▼"}</span>
+      </button>
+      {open && (
+        <div className="px-3 pb-3 space-y-3">
+          {day.brief && (
+            <ol className="space-y-1.5">
+              {day.brief.map((step, i) => (
+                <li key={i} className="flex gap-2 text-xs leading-snug">
+                  <span className="shrink-0 font-bold text-[var(--orange)]">{i + 1}.</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!day.brief && day.sections.map((section, si) => (
+            <div key={si}>
+              <div className="text-[0.65rem] font-bold text-[var(--text-dim)] uppercase tracking-widest mb-1">{section.title}</div>
+              <ul className="space-y-1.5">
+                {section.exercises.map((ex) => (
+                  <li key={ex.id} className="text-xs leading-snug">
+                    <span className="font-semibold">{ex.name}</span>
+                    <span className="text-[var(--text-dim)]"> — {ex.prescription}{ex.rest && ` · ${ex.rest} repos`}</span>
+                    {ex.note && section.tag !== "prehab" && <div className="text-[var(--text-dim)] italic">{ex.note}</div>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function PlanTab() {
+  const upcoming = blocks.slice(-3);
+  const blockSessions = templates.filter((t) => t.id.startsWith("b2-"));
+
   return (
     <div className="space-y-6">
-      {/* Overview */}
       <section>
-        <h2 className="text-lg font-bold mb-3">Vue d&apos;ensemble</h2>
-        <div className="bg-white border border-[var(--border)] rounded-2xl p-4 shadow-sm">
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <div className="text-xs text-[var(--text-dim)] font-medium">Structure</div>
-              <div className="font-semibold">4 jours / semaine</div>
-            </div>
-            <div>
-              <div className="text-xs text-[var(--text-dim)] font-medium">Split</div>
-              <div className="font-semibold">Push / Pull + DUP</div>
-            </div>
-            <div>
-              <div className="text-xs text-[var(--text-dim)] font-medium">Mesocycle</div>
-              <div className="font-semibold">5 semaines (4+1 deload)</div>
-            </div>
-            <div>
-              <div className="text-xs text-[var(--text-dim)] font-medium">Duree totale</div>
-              <div className="font-semibold">15 semaines (3 blocs)</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Weekly schedule */}
-      <section>
-        <h2 className="text-lg font-bold mb-3">Semaine type</h2>
-        <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
-          {[
-            { day: "Lun", focus: "Tirage + Flag", type: "Volume", color: "var(--green)" },
-            { day: "Mar", focus: "Poussee + HSPU", type: "Volume", color: "var(--blue)" },
-            { day: "Mer", focus: "Course", type: "", color: "var(--text-dim)" },
-            { day: "Jeu", focus: "Tirage + Flag", type: "Intensite", color: "var(--green)" },
-            { day: "Ven", focus: "Poussee + HSPU", type: "Intensite", color: "var(--blue)" },
-            { day: "Sam", focus: "Repos", type: "", color: "var(--text-dim)" },
-            { day: "Dim", focus: "Course", type: "", color: "var(--text-dim)" },
-          ].map((d, i) => (
-            <div key={i} className={`flex items-center px-4 py-2.5 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
-              <span className="w-10 text-xs font-bold text-[var(--text-dim)]">{d.day}</span>
-              <span className="flex-1 text-sm font-medium" style={{ color: d.color }}>{d.focus}</span>
-              {d.type && <span className="text-xs text-[var(--text-dim)]">{d.type}</span>}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Targets */}
-      <section>
-        <h2 className="text-lg font-bold mb-3">Objectifs (15 semaines)</h2>
+        <h2 className="text-lg font-bold mb-3">Objectifs</h2>
         <div className="space-y-2">
           {[
-            { skill: "Front Lever", from: "2s", to: "5-8s", color: "var(--green)", pct: 55 },
-            { skill: "HSPU libre", from: "2-4 reps", to: "5-8 reps", color: "var(--blue)", pct: 60 },
-            { skill: "Human Flag", from: "2s", to: "6-10s", color: "var(--orange)", pct: 65 },
+            { skill: "Front Lever sans élastique", now: "5-6 s propres (nov.)", next: "Test la semaine du 11 janv.", color: "var(--green)" },
+            { skill: "HSPU libres", now: "≈ 3 singles propres (nov.)", next: "Test la semaine du 11 janv.", color: "var(--blue)" },
+            { skill: "10 km", now: "≈ 47-48 min estimé (déc.)", next: "Moins de 45:00 — test le 28 févr.", color: "var(--orange)" },
           ].map((t) => (
-            <div key={t.skill} className="bg-white border border-[var(--border)] rounded-xl p-3 shadow-sm">
-              <div className="flex justify-between items-center mb-1.5">
-                <span className="text-sm font-semibold">{t.skill}</span>
-                <span className="text-xs text-[var(--text-dim)]">{t.from} &rarr; {t.to}</span>
-              </div>
-              <div className="h-2 bg-[var(--surface2)] rounded-full overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${t.pct}%`, background: t.color }} />
-              </div>
+            <div key={t.skill} className="bg-white border border-[var(--border)] rounded-xl p-3 shadow-sm border-l-[3px]" style={{ borderLeftColor: t.color }}>
+              <div className="text-sm font-semibold">{t.skill}</div>
+              <div className="text-xs text-[var(--text-dim)]">Aujourd&apos;hui : {t.now}</div>
+              <div className="text-xs text-[var(--text-dim)]">Prochaine étape : {t.next}</div>
             </div>
           ))}
         </div>
+        <p className="text-xs text-[var(--text-dim)] mt-2">Deux skills seulement : front lever et HSPU. Le drapeau est mis de côté. Tractions et dips lestés restent en entretien.</p>
       </section>
 
-      {/* Diagnosis */}
       <section>
-        <h2 className="text-lg font-bold mb-3">Diagnostic</h2>
-        <div className="space-y-2">
-          <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-sm border-l-[3px] border-l-[var(--green)]">
-            <div className="text-sm font-bold mb-1">Front Lever — Plateau &gt;1 an</div>
-            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-              La force de tirage est deja au niveau requis (+72% PDC). Le probleme n&apos;est pas la force brute mais
-              l&apos;<strong className="text-[var(--foreground)]">endurance isometrique angulaire</strong> et le
-              <strong className="text-[var(--foreground)]"> gainage anti-extension</strong> (accentue a 183cm).
-              Arreter les tentatives max de 2s, passer aux maintiens assistes de 8-12s + excentriques.
-            </p>
-          </div>
-          <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-sm border-l-[3px] border-l-[var(--blue)]">
-            <div className="text-sm font-bold mb-1">HSPU — Probleme technique</div>
-            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-              80% technique/equilibre, 20% force. 8 HSPU au mur = base solide.
-              Double approche : <strong className="text-[var(--foreground)]">volume mur</strong> (8 &rarr; 15 reps) +
-              <strong className="text-[var(--foreground)]"> skill libre en GTG</strong> (singles qualite).
-            </p>
-          </div>
-          <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-sm border-l-[3px] border-l-[var(--orange)]">
-            <div className="text-sm font-bold mb-1">Human Flag — Nouveau, gains rapides</div>
-            <p className="text-xs text-[var(--text-dim)] leading-relaxed">
-              2s presque horizontal sans entrainement specifique = bonne base.
-              La progression sera rapide avec un travail regulier 1-2x/semaine.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Strategy keys */}
-      <section>
-        <h2 className="text-lg font-bold mb-3">Principes cles</h2>
-        <div className="bg-white border border-[var(--border)] rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 className="text-lg font-bold mb-3">Les 3 règles du bloc</h2>
+        <div className={`${card} space-y-3`}>
           {[
-            { title: "Jamais de tentatives max en FL", desc: "Maintiens assistes 8-12s au lieu de grinds de 2s" },
-            { title: "Dragon flags = exercice #1", desc: "Anti-extension sous levier long — cle du FL a 183cm" },
-            { title: "Ecarts de duree = DUP", desc: "Lun/Mar volume (plus de sets, effort modere), Jeu/Ven intensite (charges lourdes, max)" },
-            { title: "Deload toutes les 5 semaines", desc: "50% du volume, meme intensite, tester les holds pendant le deload" },
-            { title: "Pull-ups lestes = maintenance", desc: "+72% PDC deja acquis, inutile d'en rajouter — focus isometrique" },
-            { title: "Mercredi : course moderee", desc: "Protege la seance FL intensite du jeudi" },
-          ].map((p, i) => (
-            <div key={i}>
+            { title: "RPE 7-8 sur chaque série", desc: "Tu t'arrêtes avec 2 reps en réserve, ou 1-2 secondes sur un maintien." },
+            { title: "Une série à RPE 9 = fin de l'exercice", desc: "Tu sautes les séries restantes de cet exercice pour la séance." },
+            { title: "On progresse seulement si tout est resté ≤ RPE 8", desc: "Sinon on répète la semaine. Les tendons s'adaptent plus lentement que les muscles." },
+          ].map((p) => (
+            <div key={p.title}>
               <div className="text-sm font-semibold">{p.title}</div>
               <div className="text-xs text-[var(--text-dim)]">{p.desc}</div>
             </div>
@@ -127,25 +94,104 @@ function PlanTab() {
         </div>
       </section>
 
-      {/* Mesocycle blocks */}
       <section>
-        <h2 className="text-lg font-bold mb-3">Les 3 blocs</h2>
-        <div className="space-y-2">
-          {[
-            { num: 1, title: "Reset fondation", weeks: "Sem. 1-5", desc: "Apprentissage des maintiens bandes, excentriques FL, volume mur HSPU" },
-            { num: 2, title: "Montee en intensite", weeks: "Sem. 6-10", desc: "Reduction bandes, plus de tentatives libres, deficit HSPU" },
-            { num: 3, title: "Consolidation", weeks: "Sem. 11-15", desc: "Retrait des bandes, clusters isometriques, HSPU libres en sets" },
-          ].map((b) => (
-            <div key={b.num} className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-sm">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-6 h-6 rounded-full bg-[var(--accent)] text-white text-xs font-bold flex items-center justify-center">{b.num}</span>
-                <span className="text-sm font-bold">{b.title}</span>
-                <span className="text-xs text-[var(--text-dim)] ml-auto">{b.weeks}</span>
-              </div>
-              <p className="text-xs text-[var(--text-dim)]">{b.desc}</p>
+        <h2 className="text-lg font-bold mb-3">Calendrier</h2>
+        <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+          {[...upcoming.map((b) => ({ name: b.name, start: b.start, end: b.end })), { name: RUN_PLAN_NAME, start: RUN_PLAN_START, end: RUN_PLAN_END }].map((b, i) => (
+            <div key={b.name} className={`px-4 py-2.5 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+              <div className="text-sm font-medium">{b.name}</div>
+              <div className="text-xs text-[var(--text-dim)]">{formatShort(b.start)} → {formatShort(b.end)}</div>
             </div>
           ))}
         </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">Semaine type (Bloc 2)</h2>
+        <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+          {[
+            { day: "Lun", focus: "Tirage — Volume (front lever)", color: "var(--green)" },
+            { day: "Mar", focus: "Poussée — Volume (HSPU)", color: "var(--blue)" },
+            { day: "Mer", focus: "Run — séance de qualité", color: "var(--orange)" },
+            { day: "Jeu", focus: "Tirage — Intensité (front lever)", color: "var(--green)" },
+            { day: "Ven", focus: "Poussée — Intensité (HSPU)", color: "var(--blue)" },
+            { day: "Sam", focus: "Repos, ou run bonus facile", color: "var(--text-dim)" },
+            { day: "Dim", focus: "Run — sortie longue facile", color: "var(--orange)" },
+          ].map((d, i) => (
+            <div key={d.day} className={`flex items-center px-4 py-2.5 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+              <span className="w-10 text-xs font-bold text-[var(--text-dim)]">{d.day}</span>
+              <span className="flex-1 text-sm font-medium" style={{ color: d.color }}>{d.focus}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--text-dim)] mt-2">Séances de salle : 55 à 60 min. La partie « Force — maintien » saute en premier si tu manques de temps.</p>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">Les séances du bloc</h2>
+        <div className="space-y-2">
+          {blockSessions.map((t) => (
+            <SessionDetail key={t.id} day={t} color={t.tags.includes("fl") ? "var(--green)" : "var(--blue)"} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CourseTab() {
+  const shortLabel = (label: string) => label.replace(/^Run S\d+ — /, "");
+  return (
+    <div className="space-y-6">
+      <section>
+        <h2 className="text-lg font-bold mb-3">Objectif</h2>
+        <div className={card}>
+          <div className="text-sm font-semibold">10 km en moins de 45:00, sur une distance réelle</div>
+          <p className="text-xs text-[var(--text-dim)] mt-1 leading-relaxed">
+            2 runs par semaine : une séance de qualité le mercredi, une sortie longue facile le week-end. Un 3e run facile en option.
+            Chaque run est soit vraiment facile, soit vraiment dur : plus de sorties « moyennes ».
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">Tes allures</h2>
+        <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+          {PACES.map((p, i) => (
+            <div key={p.key} className={`px-4 py-2.5 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+              <div className="flex justify-between gap-3">
+                <span className="text-sm font-semibold">{p.name}</span>
+                <span className="text-sm font-bold text-[var(--orange)] text-right">{p.pace}</span>
+              </div>
+              <div className="text-xs text-[var(--text-dim)]">{p.effort}</div>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--text-dim)] mt-2">{PHONE_NOTE}</p>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">Les 12 semaines</h2>
+        <p className="text-xs text-[var(--text-dim)] mb-2">Touche une séance pour voir son déroulé complet.</p>
+        <div className="space-y-4">
+          {runPlanWeeks.map((w) => (
+            <div key={w.week}>
+              <div className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider mb-1.5">
+                S{w.week} · {formatShort(w.monday)} — {formatShort(addDays(w.monday, 6))}
+              </div>
+              <div className="space-y-1.5">
+                <SessionDetail day={{ ...w.quality, label: `Mer — ${shortLabel(w.quality.label)}` }} color="var(--orange)" />
+                <SessionDetail day={{ ...w.long, label: `Dim — ${shortLabel(w.long.label)}` }} color="var(--orange)" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">Le 3e run, en option</h2>
+        <SessionDetail day={easyRunTemplate} color="var(--text-dim)" />
+        <p className="text-xs text-[var(--text-dim)] mt-2">Pour l&apos;ajouter : bouton « + » sur le jour voulu dans le calendrier.</p>
       </section>
     </div>
   );
@@ -516,6 +562,7 @@ export default function PlanPage() {
       <div className="flex gap-1 bg-[var(--surface2)] rounded-xl p-1 mb-6">
         {[
           { key: "plan" as Tab, label: "Plan" },
+          { key: "course" as Tab, label: "Course" },
           { key: "science" as Tab, label: "Science" },
           { key: "lifestyle" as Tab, label: "Nutrition" },
         ].map((t) => (
@@ -532,6 +579,7 @@ export default function PlanPage() {
       </div>
 
       {tab === "plan" && <PlanTab />}
+      {tab === "course" && <CourseTab />}
       {tab === "science" && <ScienceTab />}
       {tab === "lifestyle" && <LifestyleTab />}
     </main>

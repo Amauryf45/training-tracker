@@ -218,10 +218,10 @@ export default function Home() {
   return (
     <main className="flex-1 max-w-lg mx-auto w-full px-4">
       <div className="sticky top-0 z-20 bg-[var(--background)] pt-4 pb-3 border-b border-[var(--border)] mb-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between">
           <div className="min-w-0 mr-2">
             <h1 className="text-xl font-extrabold text-[var(--foreground)]">Entraînement</h1>
-            <p className="text-xs text-[var(--text-dim)] min-h-4 truncate">{loaded && (currentBlock?.name ?? (runWeekOf(today) ? RUN_PLAN_NAME : "Hors bloc"))}</p>
+            <p className="text-xs text-[var(--text-dim)] min-h-4">{loaded && (currentBlock?.name ?? (runWeekOf(today) ? RUN_PLAN_NAME : "Hors bloc"))}</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button onClick={() => setPickerDate(today)}

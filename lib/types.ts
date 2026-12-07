@@ -57,6 +57,8 @@ export interface DayRoutine {
   label: string;
   focus: string;
   tags: SkillTag[];
+  /** Step-by-step run-through shown at the top of the session (runs) */
+  brief?: string[];
   sections: {
     title: string;
     tag: SkillTag;

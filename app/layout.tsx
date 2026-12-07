@@ -4,7 +4,7 @@ import TabBar from "./components/tab-bar";
 
 export const metadata: Metadata = {
   title: "Training Tracker",
-  description: "Suivi d'entraînement — Front Lever, HSPU, Human Flag",
+  description: "Suivi d'entraînement — Front Lever, HSPU et course à pied",
   manifest: "/manifest.json",
 };
 
