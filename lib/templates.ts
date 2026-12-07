@@ -1,4 +1,5 @@
 import { DayRoutine, ExerciseDef } from "./types";
+import { easyRunTemplate, runsOfWeek, runTemplates } from "./run-plan";
 
 /**
  * Session templates offered when starting a new session.
@@ -179,6 +180,65 @@ export const templates: DayRoutine[] = [
   },
 ];
 
+/** One-off sessions reachable from the calendar but not offered in the "+" picker */
+const oneOffTemplates: DayRoutine[] = [
+  {
+    id: "restart-pull",
+    label: "Reprise — Tirage léger",
+    focus: "Retrouver les sensations · RPE 6-7, rien de dur",
+    tags: ["fl"],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
+      {
+        title: "Front Lever",
+        tag: "fl",
+        exercises: [
+          { id: "rs-pl-fl-1", name: "FL complet sans assistance", tag: "fl", prescription: "3 × 3s", rest: "2.5 min", note: "Après 3 semaines de pause : 3s propres, 2s en réserve. Si 3s est dur aujourd'hui, fais 2s — c'est normal.", type: "hold" },
+          { id: "rs-pl-fl-2", name: "FL assisté élastique (bande légère)", tag: "fl", prescription: "2 × 10s", rest: "2 min", note: "Facile. Corps droit, omoplates rétractées.", type: "hold" },
+        ],
+      },
+      {
+        title: "Force — réveil",
+        tag: "acc",
+        exercises: [
+          { id: "rs-pl-acc-1", name: "Tractions (poids du corps)", tag: "acc", prescription: "2 × 6", rest: "2 min", note: "Sans lest. Reps propres, loin de l'échec.", type: "reps" },
+          { id: "rs-pl-acc-2", name: "Dragon flags", tag: "core", prescription: "1 × 4", rest: "90s", note: "Une seule série. Stop si la nuque tire.", type: "reps" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "restart-push",
+    label: "Reprise — Poussée légère",
+    focus: "Retrouver le groove HSPU · RPE 6-7, rien de dur",
+    tags: ["hspu"],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: pushWarmup },
+      {
+        title: "HSPU",
+        tag: "hspu",
+        exercises: [
+          { id: "rs-ps-hspu-1", name: "Tentatives HSPU libres", tag: "hspu", prescription: "4 × 1", rest: "2 min", note: "Juste retrouver le mouvement. 2 échecs d'affilée = on arrête, sans frustration : ça revient en 1-2 séances.", type: "reps" },
+          { id: "rs-ps-hspu-2", name: "HSPU au mur (amplitude complète)", tag: "hspu", prescription: "2 × 5", rest: "2.5 min", note: "3 reps en réserve.", type: "reps" },
+          { id: "rs-ps-hspu-3", name: "Équilibre libre (maintien)", tag: "hspu", prescription: "3 × max propre", rest: "90s", note: "Descends avant de tomber.", type: "hold" },
+        ],
+      },
+      {
+        title: "Force — réveil",
+        tag: "acc",
+        exercises: [
+          { id: "rs-ps-acc-1", name: "Dips (poids du corps)", tag: "acc", prescription: "2 × 8", rest: "2 min", note: "Sans lest. Loin de l'échec.", type: "reps" },
+        ],
+      },
+    ],
+  },
+];
+
 export function getTemplate(id: string): DayRoutine | undefined {
-  return templates.find((t) => t.id === id);
+  return [...templates, ...oneOffTemplates, ...runTemplates].find((t) => t.id === id);
+}
+
+/** What "+" offers on a date: gym sessions, that week's two planned runs, and the optional easy run */
+export function pickerTemplates(date: string): DayRoutine[] {
+  return [...templates, ...runsOfWeek(date).map((r) => r.template), easyRunTemplate];
 }

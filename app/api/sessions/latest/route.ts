@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       .map((e) => ({
         name: e.exerciseName,
         tag: e.tag,
-        sets: e.sets.map((set) => ({ value: set.value, weight: set.weight, rpe: set.rpe })),
+        sets: e.sets.map((set) => ({ value: set.value, weight: set.weight, distanceKm: set.distanceKm, rpe: set.rpe })),
       })),
   }));
 

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { SessionLog } from "@/lib/types";
 import { formatLong, sessionDate } from "@/lib/dates";
+import { runSetLabel } from "@/lib/format";
 
 const tagColors: Record<string, string> = {
   fl: "text-[var(--green)]",
   hspu: "text-[var(--blue)]",
+  run: "text-[var(--orange)]",
   flag: "text-[var(--orange)]",
 };
 
@@ -67,7 +69,7 @@ export default function HistoryPage() {
           {sessions.map((session) => {
             const isExpanded = expanded === session.id;
             const totalSets = session.exercises.filter((e) => e.tag !== "prehab").reduce((n, e) => n + e.sets.length, 0);
-            const skills = [...new Set(session.exercises.map((e) => e.tag).filter((t) => ["fl", "hspu", "flag"].includes(t)))];
+            const skills = [...new Set(session.exercises.map((e) => e.tag).filter((t) => ["fl", "hspu", "flag", "run"].includes(t)))];
 
             return (
               <div key={session.id} className="bg-white border border-[var(--border)] rounded-xl shadow-sm overflow-hidden">
@@ -106,8 +108,12 @@ export default function HistoryPage() {
                         <div className="flex flex-wrap gap-1.5">
                           {ex.sets.map((set, i) => (
                             <div key={i} className="bg-[var(--surface2)] rounded-lg px-2.5 py-1 text-xs">
-                              <span className="font-semibold">{set.value}</span>
-                              <span className="text-[var(--text-dim)]">{ex.tag === "fl" || ex.tag === "flag" ? "s" : "r"}</span>
+                              {ex.tag === "run" ? <span className="font-semibold">{runSetLabel(set)}</span> : (
+                                <>
+                                  <span className="font-semibold">{set.value}</span>
+                                  <span className="text-[var(--text-dim)]">{ex.tag === "fl" || ex.tag === "flag" ? "s" : "r"}</span>
+                                </>
+                              )}
                               {set.weight > 0 && <span className="text-[var(--text-dim)]"> +{set.weight}kg</span>}
                               {set.rpe > 0 && <span className={`ml-1 ${rpeColor(set.rpe)}`}>@{set.rpe}</span>}
                             </div>

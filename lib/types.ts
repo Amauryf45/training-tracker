@@ -1,4 +1,4 @@
-export type SkillTag = "fl" | "hspu" | "flag" | "prehab" | "acc" | "core";
+export type SkillTag = "fl" | "hspu" | "flag" | "prehab" | "acc" | "core" | "run";
 
 export interface ExerciseDef {
   id: string;
@@ -8,15 +8,17 @@ export interface ExerciseDef {
   prescription: string;
   rest: string;
   note?: string;
-  /** "hold" = timed hold, "reps" = rep-based, "time" = timed set */
-  type: "hold" | "reps" | "time";
+  /** "hold" = timed hold, "reps" = rep-based, "time" = timed set, "run" = minutes + km */
+  type: "hold" | "reps" | "time" | "run";
 }
 
 export interface SetLog {
-  /** For holds: seconds held. For reps: number of reps. */
+  /** For holds: seconds held. For reps: number of reps. For runs: minutes. */
   value: number;
   /** Weight added in kg (0 for bodyweight) */
   weight: number;
+  /** Runs only: distance covered */
+  distanceKm?: number;
   /** Rate of perceived exertion 1-10 */
   rpe: number;
   note?: string;

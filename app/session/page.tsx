@@ -5,6 +5,7 @@ import { Suspense, useState, useCallback, useEffect, useRef } from "react";
 import { getTemplate } from "@/lib/templates";
 import { formatLong, sessionDate, todayStr } from "@/lib/dates";
 import { writeFetch } from "@/lib/write-client";
+import { runSetLabel } from "@/lib/format";
 import { DayRoutine, ExerciseDef, SetLog, ExerciseLog, SessionLog } from "@/lib/types";
 import { getExerciseInfo, ExerciseInfo } from "@/lib/exercise-info";
 import { useKeepAlive } from "@/app/components/use-keep-alive";
@@ -16,6 +17,7 @@ const borderColors: Record<string, string> = {
   prehab: "border-l-[var(--text-dim)]",
   acc: "border-l-[var(--accent)]",
   core: "border-l-[var(--accent)]",
+  run: "border-l-[var(--orange)]",
 };
 
 function parseRestSeconds(rest: string): number {
@@ -151,13 +153,14 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
   exercise: ExerciseDef; setIndex: number; set: SetLog; onUpdate: (set: SetLog) => void; readOnly: boolean;
 }) {
   const isHold = exercise.type === "hold";
+  const isRun = exercise.type === "run";
   const [holdTimerActive, setHoldTimerActive] = useState(false);
 
   if (readOnly) {
     return (
       <div className="flex items-center gap-2 py-1">
         <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
-        <span className="text-sm font-semibold">{set.value}{isHold ? "s" : " reps"}</span>
+        <span className="text-sm font-semibold">{isRun ? runSetLabel(set) : `${set.value}${isHold ? "s" : " reps"}`}</span>
         {set.weight > 0 && <span className="text-sm text-[var(--text-dim)]">+{set.weight}kg</span>}
         {set.rpe > 0 && <span className="text-xs text-[var(--text-dim)]">@RPE {set.rpe}</span>}
       </div>
@@ -170,7 +173,7 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
         <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
         <div className="flex-1 flex gap-2">
           <div className="flex-1 flex gap-1">
-            <input type="number" inputMode="decimal" placeholder={isHold ? "sec" : "reps"}
+            <input type="number" inputMode="decimal" placeholder={isRun ? "min" : isHold ? "sec" : "reps"}
               value={set.value || ""} onChange={(e) => onUpdate({ ...set, value: Number.parseFloat(e.target.value) || 0 })}
               className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-center text-[var(--foreground)]" />
             {isHold && (
@@ -178,7 +181,14 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
                 className="shrink-0 w-10 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-xs text-[var(--accent)] font-bold" title="Chrono maintien">⏱</button>
             )}
           </div>
-          {exercise.tag !== "prehab" && (
+          {isRun && (
+            <div className="w-16">
+              <input type="number" inputMode="decimal" placeholder="km" value={set.distanceKm || ""}
+                onChange={(e) => onUpdate({ ...set, distanceKm: Number.parseFloat(e.target.value) || undefined })}
+                className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-center text-[var(--foreground)]" />
+            </div>
+          )}
+          {!isRun && exercise.tag !== "prehab" && (
             <div className="w-16">
               <input type="number" inputMode="decimal" placeholder="kg" value={set.weight || ""}
                 onChange={(e) => onUpdate({ ...set, weight: Number.parseFloat(e.target.value) || 0 })}
@@ -212,6 +222,7 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
   const info = getExerciseInfo(exercise.name);
   const completedSets = log.sets.filter((s) => s.value > 0).length;
   const isHold = exercise.type === "hold";
+  const isRun = exercise.type === "run";
   const borderColor = borderColors[exercise.tag] || "border-l-[var(--border)]";
 
   const addSet = () => {
@@ -289,8 +300,8 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
             <div className="flex items-center gap-2 mb-1 text-xs text-[var(--text-dim)] font-medium">
               <span className="w-6" />
               <div className="flex-1 flex gap-2">
-                <span className="flex-1 text-center">{isHold ? "Secondes" : "Reps"}</span>
-                {exercise.tag !== "prehab" && <span className="w-16 text-center">kg</span>}
+                <span className="flex-1 text-center">{isRun ? "Minutes" : isHold ? "Secondes" : "Reps"}</span>
+                {exercise.tag !== "prehab" && <span className="w-16 text-center">{isRun ? "km" : "kg"}</span>}
                 <span className="w-14 text-center">RPE</span>
               </div>
             </div>
@@ -303,7 +314,7 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
           {!readOnly && (
             <div className="flex gap-2 mt-3">
               <button onClick={addSet} className="flex-1 text-xs font-semibold py-2.5 rounded-xl bg-[var(--surface2)] text-[var(--accent)] border border-[var(--border)] active:bg-[var(--border)]">
-                + Série
+                {isRun ? "+ Ligne" : "+ Série"}
               </button>
               {log.sets.length > 0 && (
                 <button onClick={removeLastSet} className="text-xs font-semibold py-2.5 px-4 rounded-xl text-[var(--red)] bg-red-50 active:bg-red-100">
@@ -326,7 +337,7 @@ function buildFallbackDay(session: SessionLog): DayRoutine {
   for (const ex of session.exercises) {
     const def: ExerciseDef = {
       id: ex.exerciseId, name: ex.exerciseName, tag: ex.tag, prescription: "", rest: "",
-      type: ex.tag === "fl" || ex.tag === "flag" ? "hold" : "reps",
+      type: ex.tag === "run" ? "run" : ex.tag === "fl" || ex.tag === "flag" ? "hold" : "reps",
     };
     const last = sections.at(-1);
     if (last?.tag === ex.tag) last.exercises.push(def);
@@ -336,7 +347,7 @@ function buildFallbackDay(session: SessionLog): DayRoutine {
 }
 
 function sectionTitle(tag: string): string {
-  const map: Record<string, string> = { fl: "Front Lever", hspu: "HSPU", flag: "Human Flag", prehab: "Échauffement", acc: "Accessoires", core: "Core" };
+  const map: Record<string, string> = { fl: "Front Lever", hspu: "HSPU", flag: "Human Flag", prehab: "Échauffement", acc: "Accessoires", core: "Core", run: "Course" };
   return map[tag] || tag;
 }
 
@@ -656,7 +667,7 @@ function SessionContent() {
                 {log.sets.map((set, i) => (
                   <div key={i} className="flex items-center gap-2 py-1">
                     <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{i + 1}</span>
-                    <span className="text-sm font-semibold">{set.value}{log.tag === "fl" || log.tag === "flag" ? "s" : " reps"}</span>
+                    <span className="text-sm font-semibold">{log.tag === "run" ? runSetLabel(set) : `${set.value}${log.tag === "fl" || log.tag === "flag" ? "s" : " reps"}`}</span>
                     {set.weight > 0 && <span className="text-sm text-[var(--text-dim)]">+{set.weight}kg</span>}
                     {set.rpe > 0 && <span className="text-xs text-[var(--text-dim)]">@RPE {set.rpe}</span>}
                   </div>

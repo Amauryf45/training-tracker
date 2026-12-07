@@ -1,5 +1,6 @@
 import { SkillTag } from "./types";
 import { parseDateStr } from "./dates";
+import { RUN_PLAN_END, runsOfWeek } from "./run-plan";
 
 /** What the calendar suggests for a day. `template` makes the card startable. */
 export interface PlannedSession {
@@ -68,10 +69,21 @@ export const blocks: Block[] = [
     end: "2026-12-06",
   },
   {
+    name: "Semaine de reprise — tranquille",
+    short: "Reprise",
+    start: "2026-12-07",
+    end: "2026-12-13",
+    byDate: {
+      "2026-12-07": { label: "Reprise — Tirage léger", tags: ["fl"], template: "restart-pull" },
+      "2026-12-08": { label: "Reprise — Poussée légère", tags: ["hspu"], template: "restart-push" },
+      "2026-12-11": { label: "Optionnel — Bonus Skill & Mobilité", tags: ["fl", "hspu"], template: "bonus" },
+    },
+  },
+  {
     name: "Bloc 2 — FL + HSPU (RPE 8 max)",
     short: "Bloc 2",
-    start: "2026-12-07",
-    end: "2027-01-03",
+    start: "2026-12-14",
+    end: "2027-01-10",
     byWeekday: {
       1: { label: "Tirage — Volume", tags: ["fl"], template: "b2-pull-vol" },
       2: { label: "Poussée — Volume", tags: ["hspu"], template: "b2-push-vol" },
@@ -82,8 +94,8 @@ export const blocks: Block[] = [
   {
     name: "Bloc 2 — Deload + Tests",
     short: "Deload",
-    start: "2027-01-04",
-    end: "2027-01-10",
+    start: "2027-01-11",
+    end: "2027-01-17",
     byWeekday: {
       1: { label: "Deload Tirage + test FL", tags: ["fl"] },
       2: { label: "Deload Poussée + test HSPU", tags: ["hspu"] },
@@ -92,16 +104,22 @@ export const blocks: Block[] = [
 ];
 
 export const PROGRAM_START = blocks[0].start;
-export const PROGRAM_END = blocks[blocks.length - 1].end;
+const lastBlockEnd = blocks[blocks.length - 1].end;
+export const PROGRAM_END = RUN_PLAN_END > lastBlockEnd ? RUN_PLAN_END : lastBlockEnd;
 
 export function blockFor(date: string): Block | undefined {
   return blocks.find((b) => date >= b.start && date <= b.end);
 }
 
-export function plannedFor(date: string): PlannedSession | undefined {
+/** Everything planned on a date: the gym block's session, then the running plan's run */
+export function plannedFor(date: string): PlannedSession[] {
+  const planned: PlannedSession[] = [];
   const block = blockFor(date);
-  if (!block) return undefined;
-  return block.byDate?.[date] ?? block.byWeekday?.[parseDateStr(date).getDay()];
+  const gym = block?.byDate?.[date] ?? block?.byWeekday?.[parseDateStr(date).getDay()];
+  if (gym) planned.push(gym);
+  const plannedRun = runsOfWeek(date).find((r) => r.date === date);
+  if (plannedRun) planned.push({ label: plannedRun.template.label, tags: ["run"], template: plannedRun.template.id });
+  return planned;
 }
 
 /** 1-based week index of `monday` within the block */

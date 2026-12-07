@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SessionLog, SkillTag } from "@/lib/types";
-import { templates } from "@/lib/templates";
+import { getTemplate, pickerTemplates } from "@/lib/templates";
+import { RUN_PLAN_NAME, runWeekOf } from "@/lib/run-plan";
 import { blockFor, blockWeek, plannedFor, PlannedSession, PROGRAM_END, PROGRAM_START } from "@/lib/program";
 import { addDays, formatDayLabel, formatLong, formatShort, mondayOf, sessionDate, todayStr } from "@/lib/dates";
 
@@ -13,6 +14,7 @@ const tagStyle: Partial<Record<SkillTag, { label: string; cls: string }>> = {
   hspu: { label: "HSPU", cls: "bg-[var(--blue-bg)] text-[var(--blue)]" },
   flag: { label: "FLAG", cls: "bg-[var(--orange-bg)] text-[var(--orange)]" },
   acc: { label: "FORCE", cls: "bg-[var(--accent)]/10 text-[var(--accent)]" },
+  run: { label: "RUN", cls: "bg-[var(--orange-bg)] text-[var(--orange)]" },
 };
 
 function rpeColor(rpe?: number): string {
@@ -59,7 +61,7 @@ function DoneCard({ session }: { session: SessionLog }) {
 }
 
 function PlannedCard({ planned, date, isToday, isPast }: { planned: PlannedSession; date: string; isToday: boolean; isPast: boolean }) {
-  const startable = !!planned.template && templates.some((t) => t.id === planned.template);
+  const startable = !!planned.template && !!getTemplate(planned.template);
   let tone = "border-dashed border-[var(--border)] bg-white";
   if (isToday) tone = "border-[var(--accent)] bg-gradient-to-br from-[#fff9f5] to-white shadow-sm";
   else if (isPast) tone = "border-[var(--border)] bg-[var(--surface2)]/50 opacity-50";
@@ -82,11 +84,20 @@ function PlannedCard({ planned, date, isToday, isPast }: { planned: PlannedSessi
   );
 }
 
-function DayRow({ date, sessions, onAdd }: { date: string; sessions: SessionLog[]; onAdd: (date: string) => void }) {
+/** Runs have one template per plan week, so one logged on another day still counts as done */
+function isDone(planned: PlannedSession, sessions: SessionLog[], loggedTypes: Set<string>): boolean {
+  if (!planned.template) return sessions.length > 0;
+  if (planned.template.startsWith("run-")) return loggedTypes.has(planned.template);
+  return sessions.some((s) => s.dayType === planned.template);
+}
+
+function DayRow({ date, sessions, loggedTypes, onAdd }: {
+  date: string; sessions: SessionLog[]; loggedTypes: Set<string>; onAdd: (date: string) => void;
+}) {
   const today = todayStr();
   const isToday = date === today;
-  const planned = sessions.length === 0 ? plannedFor(date) : undefined;
-  const empty = sessions.length === 0 && !planned;
+  const planned = plannedFor(date).filter((p) => !isDone(p, sessions, loggedTypes));
+  const empty = sessions.length === 0 && planned.length === 0;
 
   return (
     <div className="flex items-start gap-2">
@@ -95,7 +106,7 @@ function DayRow({ date, sessions, onAdd }: { date: string; sessions: SessionLog[
       </div>
       <div className="flex-1 min-w-0 space-y-1.5">
         {sessions.map((s) => <DoneCard key={s.id} session={s} />)}
-        {planned && <PlannedCard planned={planned} date={date} isToday={isToday} isPast={date < today} />}
+        {planned.map((p) => <PlannedCard key={p.label} planned={p} date={date} isToday={isToday} isPast={date < today} />)}
         {empty && (
           <div className={`h-9 rounded-xl ${isToday ? "border border-[var(--accent)]/30 bg-[var(--surface)]" : ""}`} />
         )}
@@ -108,14 +119,16 @@ function DayRow({ date, sessions, onAdd }: { date: string; sessions: SessionLog[
   );
 }
 
-function WeekBlock({ monday, sessionsByDate, onAdd }: {
+function WeekBlock({ monday, sessionsByDate, loggedTypes, onAdd }: {
   monday: string;
   sessionsByDate: Map<string, SessionLog[]>;
+  loggedTypes: Set<string>;
   onAdd: (date: string) => void;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const isCurrentWeek = monday === mondayOf(todayStr());
   const weekBlocks = [...new Set(days.map((d) => blockFor(d)).filter((b) => b !== undefined))];
+  const runWeek = runWeekOf(monday);
 
   return (
     <div className="mb-6">
@@ -128,10 +141,11 @@ function WeekBlock({ monday, sessionsByDate, onAdd }: {
             {b.short}{b.end > addDays(b.start, 6) ? ` S${blockWeek(b, monday)}` : ""}
           </span>
         ))}
+        {runWeek && <span className="text-[0.65rem] font-bold text-[var(--orange)]">Run S{runWeek}</span>}
         {isCurrentWeek && <span className="text-[0.65rem] font-bold text-[var(--accent)] ml-auto">← Cette semaine</span>}
       </div>
       <div className="space-y-1.5">
-        {days.map((d) => <DayRow key={d} date={d} sessions={sessionsByDate.get(d) ?? []} onAdd={onAdd} />)}
+        {days.map((d) => <DayRow key={d} date={d} sessions={sessionsByDate.get(d) ?? []} loggedTypes={loggedTypes} onAdd={onAdd} />)}
       </div>
     </div>
   );
@@ -142,11 +156,11 @@ function TemplatePicker({ date, onClose }: { date: string; onClose: () => void }
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/30" />
-      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 pb-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 pb-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h3 className="font-bold text-base mb-1">Nouvelle séance</h3>
         <p className="text-xs text-[var(--text-dim)] mb-4">{formatLong(date)}</p>
         <div className="space-y-2">
-          {templates.map((t) => (
+          {pickerTemplates(date).map((t) => (
             <button key={t.id} onClick={() => router.push(`/session?template=${t.id}&date=${date}`)}
               className="w-full text-left rounded-xl border border-[var(--border)] p-3 active:scale-[0.98] transition-all">
               <div className="font-semibold text-sm">{t.label}</div>
@@ -190,6 +204,8 @@ export default function Home() {
     return map;
   }, [sessions]);
 
+  const loggedTypes = useMemo(() => new Set(sessions.map((s) => s.dayType)), [sessions]);
+
   const lastPlanned = mondayOf(PROGRAM_END);
   const ahead = addDays(currentMonday, 14);
   const lastMonday = lastPlanned > ahead ? lastPlanned : ahead;
@@ -205,7 +221,7 @@ export default function Home() {
         <div className="flex items-center justify-between">
           <div className="min-w-0 mr-2">
             <h1 className="text-xl font-extrabold text-[var(--foreground)]">Entraînement</h1>
-            <p className="text-xs text-[var(--text-dim)] min-h-4 truncate">{loaded && (currentBlock?.name ?? "Hors bloc")}</p>
+            <p className="text-xs text-[var(--text-dim)] min-h-4 truncate">{loaded && (currentBlock?.name ?? (runWeekOf(today) ? RUN_PLAN_NAME : "Hors bloc"))}</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button onClick={() => setPickerDate(today)}
@@ -225,7 +241,7 @@ export default function Home() {
 
       {loaded && mondays.map((m) => (
         <div key={m} ref={m === currentMonday ? currentWeekRef : undefined} className="scroll-mt-24">
-          <WeekBlock monday={m} sessionsByDate={sessionsByDate} onAdd={setPickerDate} />
+          <WeekBlock monday={m} sessionsByDate={sessionsByDate} loggedTypes={loggedTypes} onAdd={setPickerDate} />
         </div>
       ))}
 
