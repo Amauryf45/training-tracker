@@ -25,7 +25,7 @@ function shortLabel(label: string): string {
 
 function sessionTags(s: SessionLog): SkillTag[] {
   if (s.dayRoutine) return s.dayRoutine.tags;
-  const skills = [...new Set(s.exercises.map((e) => e.tag))].filter((t) => t === "fl" || t === "hspu" || t === "flag");
+  const skills = [...new Set(s.exercises.map((e) => e.tag))].filter((t) => t === "fl" || t === "hspu" || t === "flag" || t === "run");
   return skills.length > 0 ? skills : ["acc"];
 }
 

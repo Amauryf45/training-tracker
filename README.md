@@ -6,6 +6,15 @@ It is built to be used during a session. You open today's planned session, log e
 
 This is a personal project. The program it ships with is mine; fork it and replace the program files with your own.
 
+<p>
+  <img src="docs/screenshots/calendar.png" alt="Weekly calendar: saved sessions with a check mark and their RPE, today's planned session highlighted in yellow" width="200">
+  <img src="docs/screenshots/session.png" alt="Session in progress: front lever sets logged in seconds with RPE, rest timer counting down at the bottom" width="200">
+  <img src="docs/screenshots/run.png" alt="Run session: numbered steps with target pace, recovery between repetitions and total duration" width="200">
+  <img src="docs/screenshots/history.png" alt="History: past sessions with their sets, duration, notes and RPE" width="200">
+</p>
+
+<sub>Calendar, session in progress, run briefing, history. Screenshots use demo data.</sub>
+
 ## What it does
 
 - **Weekly calendar.** Each day shows the sessions you saved and the session planned for that day. Today's planned session is the one highlighted block. The "+" on any day starts any session type.
