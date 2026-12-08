@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarIcon, ChartIcon, ListIcon, TimerIcon } from "./icons";
 
 const tabs = [
-  { href: "/", label: "Semaines", icon: "📅" },
-  { href: "/history", label: "Historique", icon: "📈" },
-  { href: "/plan", label: "Programme", icon: "📋" },
-  { href: "/timer", label: "Chrono", icon: "⏱" },
+  { href: "/", label: "Semaines", Icon: CalendarIcon },
+  { href: "/history", label: "Historique", Icon: ChartIcon },
+  { href: "/plan", label: "Programme", Icon: ListIcon },
+  { href: "/timer", label: "Chrono", Icon: TimerIcon },
 ];
 
 export default function TabBar() {
@@ -16,20 +17,15 @@ export default function TabBar() {
   if (pathname.startsWith("/session")) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[var(--border)] safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-ink border-t border-line safe-area-bottom">
       <div className="max-w-lg mx-auto flex">
-        {tabs.map((tab) => {
-          const active = pathname === tab.href;
+        {tabs.map(({ href, label, Icon }) => {
+          const active = pathname === href;
           return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={`flex-1 flex flex-col items-center py-2 text-xs font-medium transition-colors ${
-                active ? "text-[var(--accent)]" : "text-[var(--text-dim)]"
-              }`}
-            >
-              <span className="text-lg mb-0.5">{tab.icon}</span>
-              {tab.label}
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}
+              className={`flex-1 flex flex-col items-center gap-1 pt-2.5 pb-2 text-[0.7rem] font-semibold ${active ? "text-bolt" : "text-faint"}`}>
+              <Icon className="w-6 h-6" />
+              {label}
             </Link>
           );
         })}

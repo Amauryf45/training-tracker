@@ -39,6 +39,12 @@ const total = run("r-total", "Total de la sortie", "durée + distance de toute l
 
 interface Quality { label: string; focus: string; brief: string[]; main: ExerciseDef[]; easy?: boolean }
 
+/** Real steps stay numbered; total duration and caveats become side notes */
+function splitBrief(items: string[]): { brief: string[]; briefNotes: string[] } {
+  const isNote = (s: string) => s.startsWith("Durée totale") || s.startsWith("Pas d'échauffement") || s.startsWith("Si tu ne peux plus") || s.startsWith("Lieu :");
+  return { brief: items.filter((s) => !isNote(s)), briefNotes: [...items.filter(isNote), PHONE_NOTE] };
+}
+
 /** Warm-up ≈ 12 min, cool-down ≈ 8 min */
 const totalMin = (work: number) => `Durée totale : environ ${Math.round((work + 20) / 5) * 5} min.`;
 const ONE_LINE = "Une ligne par répétition.";
@@ -128,7 +134,7 @@ function qualityTemplate(week: number): DayRoutine {
     label: `Run S${week} — ${q.label}`,
     focus: q.focus,
     tags: ["run"],
-    brief: [...q.brief, PHONE_NOTE],
+    ...splitBrief(q.brief),
     sections: q.easy
       ? [{ title: "Sortie", tag: "run", exercises: [...q.main, strides] }]
       : [
@@ -147,13 +153,13 @@ function longTemplate(week: number): DayRoutine {
       label: `Run S${week} — Test 10 km`,
       focus: "Objectif : moins de 45:00 sur une distance réelle",
       tags: ["run"],
-      brief: [
+      ...splitBrief([
         "Lieu : piste (25 tours de 400 m) ou course officielle, pour une distance fiable.",
         WARMUP_STEP,
         "Km 1 à 7 : 4:30/km pile, pas plus vite. Repères : 1 km en 4:30, 5 km en 22:30, 7 km en 31:30.",
         "Km 8 à 10 : accélère seulement s'il te reste de la marge. À 4:30/km jusqu'au bout, tu finis en 45:00.",
         COOLDOWN_STEP,
-      ],
+      ]),
       sections: [
         { title: "Échauffement", tag: "prehab", exercises: [warmup] },
         { title: "Test", tag: "run", exercises: [run("r-main", "10 km chrono", "10 km à 4:30/km — objectif < 45:00", "Une ligne : ton temps en minutes (44.5 = 44 min 30) et 10 km.")] },
@@ -181,7 +187,7 @@ function longTemplate(week: number): DayRoutine {
     label: `Run S${week} — Sortie longue ${min} min`,
     focus: "Endurance : tout en aisance respiratoire",
     tags: ["run"],
-    brief: [...brief, PHONE_NOTE],
+    ...splitBrief(brief),
     sections: [{ title: "Sortie", tag: "run", exercises: main }],
   };
 }
@@ -193,9 +199,11 @@ export const easyRunTemplate: DayRoutine = {
   focus: "3e run optionnel : du volume facile en plus",
   tags: ["run"],
   brief: [
-    "Pourquoi ce run : l'objectif du plan est 10 km en moins de 45 min. Ce 3e run ajoute du volume sans fatigue, et c'est ce volume qui rend les deux autres séances plus efficaces. Il ne sert que s'il reste vraiment facile.",
     `35 à 45 min de footing à ${pace("easy")}, soit ${easyKm(40)}. ${PACES[0].effort}`,
     STRIDES_STEP,
+  ],
+  briefNotes: [
+    "Pourquoi ce run : l'objectif du plan est 10 km en moins de 45 min. Ce 3e run ajoute du volume sans fatigue, et c'est ce volume qui rend les deux autres séances plus efficaces. Il ne sert que s'il reste vraiment facile.",
     "Quand : n'importe quel jour, sauf la veille de la séance du mercredi.",
     PHONE_NOTE,
   ],

@@ -31,7 +31,7 @@ export const templates: DayRoutine[] = [
   {
     id: "b2-pull-vol",
     label: "Tirage — Volume",
-    focus: "Front lever volume · RPE 7-8",
+    focus: "Front lever volume, RPE 7-8",
     tags: ["fl"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
@@ -57,7 +57,7 @@ export const templates: DayRoutine[] = [
   {
     id: "b2-push-vol",
     label: "Poussée — Volume",
-    focus: "HSPU volume · RPE 7-8",
+    focus: "HSPU volume, RPE 7-8",
     tags: ["hspu"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pushWarmup },
@@ -90,7 +90,7 @@ export const templates: DayRoutine[] = [
   {
     id: "b2-pull-int",
     label: "Tirage — Intensité",
-    focus: "Front lever intensité · RPE 8 max",
+    focus: "Front lever intensité, RPE 8 max",
     tags: ["fl"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
@@ -116,7 +116,7 @@ export const templates: DayRoutine[] = [
   {
     id: "b2-push-int",
     label: "Poussée — Intensité",
-    focus: "HSPU intensité · RPE 8 max",
+    focus: "HSPU intensité, RPE 8 max",
     tags: ["hspu"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pushWarmup },
@@ -185,7 +185,7 @@ const oneOffTemplates: DayRoutine[] = [
   {
     id: "restart-pull",
     label: "Reprise — Tirage léger",
-    focus: "Retrouver les sensations · RPE 6-7, rien de dur",
+    focus: "Retrouver les sensations, RPE 6-7, rien de dur",
     tags: ["fl"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pullWarmup },
@@ -210,7 +210,7 @@ const oneOffTemplates: DayRoutine[] = [
   {
     id: "restart-push",
     label: "Reprise — Poussée légère",
-    focus: "Retrouver le groove HSPU · RPE 6-7, rien de dur",
+    focus: "Retrouver le groove HSPU, RPE 6-7, rien de dur",
     tags: ["hspu"],
     sections: [
       { title: "Échauffement", tag: "prehab", exercises: pushWarmup },

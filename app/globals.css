@@ -1,48 +1,57 @@
 @import "tailwindcss";
 
+/*
+ * Palette comes from the app icon: black, warm white, bolt yellow.
+ * Depth is shown by lighter surfaces, never by shadows.
+ */
 :root {
-  --background: #faf8f5;
-  --foreground: #2c2520;
-  --surface: #ffffff;
-  --surface2: #f8f5f0;
-  --border: #ece7df;
-  --border-strong: #e0d8cc;
-  --text-dim: #b5a99a;
-  --accent: #c67b4e;
-  --accent2: #a85d30;
-  --green: #4a8c3f;
-  --green-bg: #e8f5e0;
-  --orange: #8c6b3a;
-  --orange-bg: #f5ece0;
-  --red: #c0503a;
-  --blue: #3a6b8c;
-  --blue-bg: #e0ecf5;
-  --tab-height: 3.5rem;
+  --ink: #121212;
+  --raised: #1c1c1e;
+  --raised-2: #262628;
+  --line: #323234;
+  --paper: #f2f0ea;
+  --dim: #a29f96;
+  --faint: #6f6c65;
+  --bolt: #ffc233;
+  --bolt-soft: rgb(255 194 51 / 0.12);
+  --danger: #ff6b57;
+
+  /* Names used across the components */
+  --background: var(--ink);
+  --foreground: var(--paper);
+  --surface: var(--raised);
+  --surface2: var(--raised-2);
+  --border: var(--line);
+  --text-dim: var(--dim);
+  --accent: var(--bolt);
+  --red: var(--danger);
+  --tab-height: 3.75rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-surface2: var(--surface2);
-  --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-text-dim: var(--text-dim);
-  --color-accent: var(--accent);
-  --color-accent2: var(--accent2);
-  --color-green: var(--green);
-  --color-green-bg: var(--green-bg);
-  --color-orange: var(--orange);
-  --color-orange-bg: var(--orange-bg);
-  --color-red: var(--red);
-  --color-blue: var(--blue);
-  --color-blue-bg: var(--blue-bg);
+  --color-ink: var(--ink);
+  --color-raised: var(--raised);
+  --color-raised-2: var(--raised-2);
+  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-dim: var(--dim);
+  --color-faint: var(--faint);
+  --color-bolt: var(--bolt);
+  --color-bolt-soft: var(--bolt-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-numerals), "Arial Narrow", sans-serif;
+}
+
+html {
+  background: var(--ink);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
@@ -52,4 +61,39 @@ input, select, textarea {
   font-size: 16px !important;
   -webkit-user-select: text;
   user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bolt);
+  outline-offset: 2px;
+}
+
+/* Tall condensed numerals and titles, in the spirit of race bibs and stopwatch digits */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

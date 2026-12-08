@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useKeepAlive } from "@/app/components/use-keep-alive";
+import { PauseIcon, PlayIcon } from "@/app/components/icons";
 
 const presets = [
   { label: "30s", seconds: 30 },
@@ -112,102 +113,46 @@ export default function TimerPage() {
   const done = mode === "countdown" && remaining === 0 && !running;
 
   return (
-    <main className="flex-1 max-w-lg mx-auto w-full px-4 py-6 flex flex-col">
-      <h1 className="text-2xl font-extrabold text-[var(--foreground)] mb-4">Chrono</h1>
+    <main className="flex-1 max-w-lg mx-auto w-full px-5 pt-5 pb-6 flex flex-col">
+      <h1 className="display text-4xl mb-4">Chrono</h1>
 
-      {/* Mode toggle */}
-      <div className="flex gap-1 bg-[var(--surface2)] rounded-xl p-1 mb-8">
-        <button
-          onClick={() => switchMode("countdown")}
-          className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${
-            mode === "countdown" ? "bg-white text-[var(--foreground)] shadow-sm" : "text-[var(--text-dim)]"
-          }`}
-        >
-          Minuteur
-        </button>
-        <button
-          onClick={() => switchMode("stopwatch")}
-          className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${
-            mode === "stopwatch" ? "bg-white text-[var(--foreground)] shadow-sm" : "text-[var(--text-dim)]"
-          }`}
-        >
-          Chrono
-        </button>
+      <div className="flex gap-1 bg-raised rounded-xl p-1 mb-6" role="tablist">
+        {([["countdown", "Minuteur"], ["stopwatch", "Chrono"]] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={mode === key} onClick={() => switchMode(key)}
+            className={`flex-1 h-10 rounded-lg text-sm font-semibold ${mode === key ? "bg-raised-2 text-paper" : "text-dim"}`}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Timer display */}
       <div className="flex-1 flex flex-col items-center justify-center">
-        <div className="relative w-52 h-52 mb-8">
-          <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-            <circle cx="50" cy="50" r="45" fill="none" stroke="var(--border)" strokeWidth="4" />
-            {mode === "countdown" && (
-              <circle
-                cx="50" cy="50" r="45" fill="none"
-                stroke={done ? "var(--green)" : running ? "var(--accent)" : "var(--text-dim)"}
-                strokeWidth="4"
-                strokeDasharray={`${progress * 282.74} 282.74`}
-                strokeLinecap="round"
-              />
-            )}
-            {mode === "stopwatch" && running && (
-              <circle
-                cx="50" cy="50" r="45" fill="none"
-                stroke="var(--accent)"
-                strokeWidth="4"
-                strokeDasharray="8 4"
-                className="animate-spin"
-                style={{ animationDuration: "8s" }}
-              />
-            )}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`text-4xl font-extrabold tabular-nums ${done ? "text-[var(--green)]" : "text-[var(--foreground)]"}`}>
-              {done ? "Terminé !" : formatTime(displayTime)}
-            </span>
-            {mode === "countdown" && !running && !done && (
-              <span className="text-xs text-[var(--text-dim)] mt-1">/ {formatTime(duration)}</span>
-            )}
-          </div>
+        <div className={`display text-[7.5rem] ${done || running ? "text-bolt" : "text-paper"}`}>
+          {done ? "GO" : formatTime(displayTime)}
+        </div>
+        <p className="text-sm text-dim h-5 mt-2">
+          {done && "Temps écoulé"}
+          {mode === "countdown" && !running && !done && `Durée réglée : ${formatTime(duration)}`}
+        </p>
+
+        <div className="w-full h-1.5 rounded-full bg-raised-2 mt-6 mb-8 overflow-hidden">
+          {mode === "countdown" && <div className="h-full bg-bolt rounded-full" style={{ width: `${progress * 100}%` }} />}
         </div>
 
-        {/* Controls */}
-        <div className="flex gap-3 mb-8">
-          {!running ? (
-            <button
-              onClick={handleStart}
-              className="w-16 h-16 rounded-full bg-[var(--accent)] text-white text-sm font-bold shadow-md active:opacity-90 flex items-center justify-center"
-            >
-              ▶
-            </button>
-          ) : (
-            <button
-              onClick={handlePause}
-              className="w-16 h-16 rounded-full bg-[var(--surface)] border-2 border-[var(--accent)] text-[var(--accent)] text-sm font-bold shadow-md active:opacity-90 flex items-center justify-center"
-            >
-              ⏸
-            </button>
-          )}
-          <button
-            onClick={handleReset}
-            className="w-16 h-16 rounded-full bg-[var(--surface2)] border border-[var(--border)] text-[var(--text-dim)] text-xs font-bold active:bg-[var(--border)] flex items-center justify-center"
-          >
-            RAZ
+        <div className="flex items-center gap-6 mb-8">
+          <button onClick={running ? handlePause : handleStart} aria-label={running ? "Mettre en pause" : "Démarrer"}
+            className={`w-20 h-20 rounded-full flex items-center justify-center active:opacity-90 ${running ? "bg-raised-2 text-bolt" : "bg-bolt text-ink"}`}>
+            {running ? <PauseIcon className="w-8 h-8" /> : <PlayIcon className="w-8 h-8" />}
+          </button>
+          <button onClick={handleReset} className="h-11 px-2 text-sm font-semibold text-dim active:text-paper">
+            Remettre à zéro
           </button>
         </div>
 
-        {/* Presets (countdown only) */}
         {mode === "countdown" && (
           <div className="flex flex-wrap gap-2 justify-center">
             {presets.map((p) => (
-              <button
-                key={p.seconds}
-                onClick={() => selectPreset(p.seconds)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                  duration === p.seconds && !running
-                    ? "bg-[var(--accent)] text-white"
-                    : "bg-white border border-[var(--border)] text-[var(--foreground)]"
-                }`}
-              >
+              <button key={p.seconds} onClick={() => selectPreset(p.seconds)}
+                className={`h-11 px-4 rounded-xl text-sm font-semibold ${duration === p.seconds && !running ? "bg-paper text-ink" : "bg-raised-2 text-paper"}`}>
                 {p.label}
               </button>
             ))}

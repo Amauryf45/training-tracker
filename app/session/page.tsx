@@ -9,16 +9,10 @@ import { runSetLabel } from "@/lib/format";
 import { DayRoutine, ExerciseDef, SetLog, ExerciseLog, SessionLog } from "@/lib/types";
 import { getExerciseInfo, ExerciseInfo } from "@/lib/exercise-info";
 import { useKeepAlive } from "@/app/components/use-keep-alive";
+import { BackIcon, CheckIcon, ChevronDownIcon, InfoIcon, TimerIcon } from "@/app/components/icons";
 
-const borderColors: Record<string, string> = {
-  fl: "border-l-[var(--green)]",
-  hspu: "border-l-[var(--blue)]",
-  flag: "border-l-[var(--orange)]",
-  prehab: "border-l-[var(--text-dim)]",
-  acc: "border-l-[var(--accent)]",
-  core: "border-l-[var(--accent)]",
-  run: "border-l-[var(--orange)]",
-};
+const fieldBox = "w-full h-12 bg-raised-2 rounded-xl px-2 text-center";
+const field = `${fieldBox} text-lg font-semibold text-paper placeholder:text-faint placeholder:font-normal placeholder:text-sm`;
 
 function parseRestSeconds(rest: string): number {
   if (!rest) return 0;
@@ -35,37 +29,38 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-/* ─── Exercise Info Modal ─── */
+function setLabel(tag: string, type: string | undefined, set: SetLog): string {
+  if (tag === "run" || type === "run") return runSetLabel(set);
+  const isHold = type ? type === "hold" : tag === "fl" || tag === "flag";
+  return `${set.value}${isHold ? " s" : " reps"}`;
+}
+
+/* ─── Exercise Info Sheet ─── */
 function ExerciseInfoModal({ info, name, onClose }: { info: ExerciseInfo; name: string; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-base text-[var(--foreground)]">{name}</h3>
-          <button onClick={onClose} className="text-[var(--text-dim)] text-xl leading-none px-2">&times;</button>
-        </div>
-        <p className="text-sm text-[var(--foreground)] mb-4 leading-relaxed">{info.description}</p>
-        <div className="mb-4">
-          <h4 className="text-xs font-bold text-[var(--green)] uppercase tracking-wider mb-2">Points clés</h4>
-          <ul className="space-y-1.5">
-            {info.cues.map((cue, i) => (
-              <li key={i} className="text-sm text-[var(--foreground)] flex gap-2">
-                <span className="text-[var(--green)] shrink-0">✓</span>{cue}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h4 className="text-xs font-bold text-[var(--red)] uppercase tracking-wider mb-2">Erreurs courantes</h4>
-          <ul className="space-y-1.5">
-            {info.mistakes.map((m, i) => (
-              <li key={i} className="text-sm text-[var(--foreground)] flex gap-2">
-                <span className="text-[var(--red)] shrink-0">✗</span>{m}
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className="absolute inset-0 bg-black/60" />
+      <div className="relative bg-raised rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto px-5 pt-3 pb-8" onClick={(e) => e.stopPropagation()}>
+        <div className="w-10 h-1 rounded-full bg-line mx-auto mb-4" />
+        <h3 className="display text-3xl mb-3">{name}</h3>
+        <p className="text-sm text-paper mb-5 leading-relaxed">{info.description}</p>
+        <h4 className="text-sm font-semibold mb-2">Points clés</h4>
+        <ul className="space-y-2 mb-5">
+          {info.cues.map((cue, i) => (
+            <li key={i} className="text-sm text-paper flex gap-2.5 leading-snug">
+              <CheckIcon className="w-4 h-4 shrink-0 mt-0.5 text-bolt" />{cue}
+            </li>
+          ))}
+        </ul>
+        <h4 className="text-sm font-semibold mb-2">Erreurs courantes</h4>
+        <ul className="space-y-2 mb-6">
+          {info.mistakes.map((m, i) => (
+            <li key={i} className="text-sm text-dim flex gap-2.5 leading-snug">
+              <span className="w-4 shrink-0 text-center text-danger font-bold">×</span>{m}
+            </li>
+          ))}
+        </ul>
+        <button onClick={onClose} className="w-full h-12 rounded-xl bg-raised-2 text-sm font-semibold">Fermer</button>
       </div>
     </div>
   );
@@ -98,23 +93,18 @@ function RestTimer({ duration, exerciseName, onDismiss }: { duration: number; ex
   const done = remaining === 0;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[var(--border)] shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-      <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-        <button onClick={tick} className="relative w-11 h-11 shrink-0 active:opacity-70">
-          <svg viewBox="0 0 36 36" className="w-11 h-11 -rotate-90">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" strokeWidth="3" />
-            <circle cx="18" cy="18" r="15" fill="none" stroke={done ? "var(--green)" : "var(--accent)"} strokeWidth="3" strokeDasharray={`${progress * 94.25} 94.25`} strokeLinecap="round" />
-          </svg>
-          <span className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${done ? "text-[var(--green)]" : "text-[var(--accent)]"}`}>
-            {done ? "GO" : formatTime(remaining)}
-          </span>
+    <div className={`fixed bottom-0 left-0 right-0 z-40 safe-area-bottom ${done ? "bg-bolt text-ink" : "bg-raised text-paper"}`}>
+      {!done && <div className="h-1 bg-line"><div className="h-full bg-bolt" style={{ width: `${progress * 100}%` }} /></div>}
+      <div className="max-w-lg mx-auto px-5 py-3 flex items-center gap-4">
+        <button onClick={tick} aria-label="Resynchroniser le chrono" className="display text-5xl shrink-0 min-w-24 text-left active:opacity-70">
+          {done ? "GO" : formatTime(remaining)}
         </button>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-[var(--foreground)]">{done ? "Repos terminé !" : "Repos"}</div>
-          <div className="text-xs text-[var(--text-dim)] truncate">{exerciseName} · {formatTime(duration)}</div>
-          {!done && <div className="text-[10px] text-[var(--text-dim)] opacity-60 mt-0.5">Tap chrono pour resync</div>}
+          <div className="text-sm font-semibold">{done ? "Repos terminé" : "Repos"}</div>
+          <div className={`text-xs ${done ? "opacity-70" : "text-dim"}`}>{exerciseName}</div>
+          {!done && <div className="text-[0.7rem] text-faint">Touche le chrono pour le resynchroniser</div>}
         </div>
-        <button onClick={onDismiss} className={`px-4 py-2 rounded-xl text-xs font-bold ${done ? "bg-[var(--green)] text-white" : "bg-[var(--surface2)] text-[var(--text-dim)]"}`}>
+        <button onClick={onDismiss} className={`h-11 px-4 rounded-xl text-sm font-bold ${done ? "bg-ink text-paper" : "bg-raised-2 text-dim"}`}>
           {done ? "OK" : "Passer"}
         </button>
       </div>
@@ -136,14 +126,13 @@ function HoldTimer({ onStop }: { onStop: (seconds: number) => void }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => onStop(elapsed)}>
-      <div className="bg-white rounded-3xl p-8 text-center shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider mb-2">Maintien...</div>
-        <div className="text-5xl font-extrabold text-[var(--foreground)] tabular-nums mb-4">{elapsed}s</div>
-        <button onClick={() => onStop(elapsed)} className="bg-[var(--accent)] text-white px-8 py-3 rounded-2xl font-bold text-sm">
-          Arrêter
-        </button>
-      </div>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink/95" onClick={() => onStop(elapsed)}>
+      <div className="text-sm text-dim mb-2">Maintien en cours</div>
+      <div className="display text-[9rem] text-bolt mb-8">{elapsed}<span className="text-5xl text-dim"> s</span></div>
+      <button onClick={(e) => { e.stopPropagation(); onStop(elapsed); }} className="h-14 px-12 rounded-2xl bg-bolt text-ink font-bold">
+        Arrêter
+      </button>
+      <div className="text-xs text-faint mt-4">Ou touche n&apos;importe où</div>
     </div>
   );
 }
@@ -155,49 +144,55 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
   const isHold = exercise.type === "hold";
   const isRun = exercise.type === "run";
   const [holdTimerActive, setHoldTimerActive] = useState(false);
+  let placeholder = "reps";
+  if (isRun) placeholder = "min";
+  else if (isHold) placeholder = "sec";
 
   if (readOnly) {
     return (
-      <div className="flex items-center gap-2 py-1">
-        <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
-        <span className="text-sm font-semibold">{isRun ? runSetLabel(set) : `${set.value}${isHold ? "s" : " reps"}`}</span>
-        {set.weight > 0 && <span className="text-sm text-[var(--text-dim)]">+{set.weight}kg</span>}
-        {set.rpe > 0 && <span className="text-xs text-[var(--text-dim)]">@RPE {set.rpe}</span>}
+      <div className="flex items-baseline gap-3 py-1">
+        <span className="display text-lg text-faint w-5 shrink-0">{setIndex + 1}</span>
+        <span className="text-[0.95rem] font-semibold">{setLabel(exercise.tag, exercise.type, set)}</span>
+        {set.weight > 0 && <span className="text-sm text-dim">+{set.weight} kg</span>}
+        {set.rpe > 0 && <span className="text-sm text-dim ml-auto">RPE {set.rpe}</span>}
       </div>
     );
   }
 
   return (
     <>
-      <div className="flex items-center gap-2 py-1.5">
-        <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
+      <div className="flex items-center gap-2 py-1">
+        <span className="display text-xl text-faint w-5 shrink-0">{setIndex + 1}</span>
         <div className="flex-1 flex gap-2">
-          <div className="flex-1 flex gap-1">
-            <input type="number" inputMode="decimal" placeholder={isRun ? "min" : isHold ? "sec" : "reps"}
+          <div className="flex-1 flex gap-2">
+            <input type="number" inputMode="decimal" placeholder={placeholder}
               value={set.value || ""} onChange={(e) => onUpdate({ ...set, value: Number.parseFloat(e.target.value) || 0 })}
-              className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-center text-[var(--foreground)]" />
+              className={field} />
             {isHold && (
-              <button onClick={() => setHoldTimerActive(true)}
-                className="shrink-0 w-10 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-xs text-[var(--accent)] font-bold" title="Chrono maintien">⏱</button>
+              <button onClick={() => setHoldTimerActive(true)} aria-label="Chronométrer le maintien"
+                className="shrink-0 w-12 h-12 bg-raised-2 rounded-xl text-bolt flex items-center justify-center">
+                <TimerIcon className="w-5 h-5" />
+              </button>
             )}
           </div>
           {isRun && (
-            <div className="w-16">
+            <div className="w-20">
               <input type="number" inputMode="decimal" placeholder="km" value={set.distanceKm || ""}
                 onChange={(e) => onUpdate({ ...set, distanceKm: Number.parseFloat(e.target.value) || undefined })}
-                className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-center text-[var(--foreground)]" />
+                className={field} />
             </div>
           )}
           {!isRun && exercise.tag !== "prehab" && (
-            <div className="w-16">
+            <div className="w-20">
               <input type="number" inputMode="decimal" placeholder="kg" value={set.weight || ""}
                 onChange={(e) => onUpdate({ ...set, weight: Number.parseFloat(e.target.value) || 0 })}
-                className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-3 py-2.5 text-center text-[var(--foreground)]" />
+                className={field} />
             </div>
           )}
-          <div className="w-14">
+          <div className="w-16">
             <select value={set.rpe || ""} onChange={(e) => onUpdate({ ...set, rpe: Number.parseInt(e.target.value) || 0 })}
-              className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-1 py-2.5 text-center appearance-none text-[var(--foreground)]">
+              aria-label="RPE de la série"
+              className={`${fieldBox} appearance-none ${set.rpe ? "text-lg font-semibold text-paper" : "text-sm text-faint"}`}>
               <option value="">RPE</option>
               {[5, 6, 7, 8, 9, 10].map((v) => (<option key={v} value={v}>{v}</option>))}
             </select>
@@ -209,7 +204,7 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
   );
 }
 
-/* ─── Exercise Card ─── */
+/* ─── Exercise Row ─── */
 function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
   exercise: ExerciseDef; log: ExerciseLog;
   onLogUpdate: (log: ExerciseLog) => void;
@@ -223,7 +218,6 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
   const completedSets = log.sets.filter((s) => s.value > 0).length;
   const isHold = exercise.type === "hold";
   const isRun = exercise.type === "run";
-  const borderColor = borderColors[exercise.tag] || "border-l-[var(--border)]";
 
   const addSet = () => {
     const newSet: SetLog = { value: 0, weight: 0, rpe: 0, completedAt: new Date().toISOString() };
@@ -243,66 +237,81 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
     if (log.sets.length > 0) onLogUpdate({ ...log, sets: log.sets.slice(0, -1) });
   };
 
-  // Quick-log prehab
+  const infoButton = info && (
+    <button onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} aria-label={`Conseils pour ${exercise.name}`}
+      className="w-11 h-11 -my-2 shrink-0 flex items-center justify-center text-faint active:text-paper">
+      <InfoIcon className="w-5 h-5" />
+    </button>
+  );
+  const infoSheet = showInfo && info && <ExerciseInfoModal info={info} name={exercise.name} onClose={() => setShowInfo(false)} />;
+
+  // Warm-up items are ticked off, not logged set by set
   if (isPrehab) {
     const done = completedSets > 0;
+    const toggle = () => {
+      if (done) onLogUpdate({ ...log, sets: [] });
+      else onLogUpdate({ ...log, sets: [{ value: 1, weight: 0, rpe: 0, completedAt: new Date().toISOString() }] });
+    };
+    const mark = (
+      <span className={`w-7 h-7 rounded-full shrink-0 flex items-center justify-center ${done ? "bg-paper text-ink" : "border border-faint"}`}>
+        {done && <CheckIcon className="w-4 h-4" />}
+      </span>
+    );
+    const text = (
+      <span className="flex-1 min-w-0 text-left">
+        <span className={`block text-[0.95rem] font-medium leading-snug ${done ? "text-faint line-through" : "text-paper"}`}>{exercise.name}</span>
+        <span className="block text-xs text-dim">{exercise.prescription}</span>
+      </span>
+    );
     return (
-      <div className={`bg-white border border-[var(--border)] border-l-[3px] ${borderColor} rounded-xl p-3 mb-2 shadow-sm flex items-center gap-3`}>
-        {!readOnly ? (
-          <button onClick={() => {
-            if (!done) onLogUpdate({ ...log, sets: [{ value: 1, weight: 0, rpe: 0, completedAt: new Date().toISOString() }] });
-            else onLogUpdate({ ...log, sets: [] });
-          }} className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-            done ? "bg-[var(--green)] border-[var(--green)] text-white" : "border-[var(--border)] text-transparent"
-          }`}>{done && <span className="text-xs">✓</span>}</button>
-        ) : done ? (
-          <span className="w-7 h-7 rounded-full bg-[var(--green)] text-white flex items-center justify-center text-xs shrink-0">✓</span>
-        ) : (
-          <span className="w-7 h-7 rounded-full border-2 border-[var(--border)] shrink-0" />
-        )}
-        <div className="flex-1 min-w-0">
-          <div className={`font-medium text-sm ${done ? "line-through text-[var(--text-dim)]" : "text-[var(--foreground)]"}`}>{exercise.name}</div>
-          <div className="text-xs text-[var(--text-dim)]">{exercise.prescription}</div>
-        </div>
-        {info && <button onClick={() => setShowInfo(true)} className="text-[var(--text-dim)] text-lg shrink-0 px-1">ⓘ</button>}
-        {showInfo && info && <ExerciseInfoModal info={info} name={exercise.name} onClose={() => setShowInfo(false)} />}
+      <div className="flex items-center gap-1 border-t border-line">
+        {readOnly
+          ? <div className="flex-1 flex items-center gap-3 py-3">{mark}{text}</div>
+          : <button onClick={toggle} aria-pressed={done} className="flex-1 flex items-center gap-3 py-3 active:opacity-60">{mark}{text}</button>}
+        {infoButton}
+        {infoSheet}
       </div>
     );
   }
 
+  let unit = "série";
+  if (isRun) unit = "ligne";
+  else if (isHold) unit = "maintien";
+  if (completedSets > 1) unit += "s";
+
   return (
-    <div className={`bg-white border border-[var(--border)] border-l-[3px] ${borderColor} rounded-xl p-3 mb-2 shadow-sm`}>
-      <button onClick={() => setExpanded(!expanded)} className="w-full text-left">
-        <div className="flex items-center justify-between">
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-sm text-[var(--foreground)]">{exercise.name}</div>
-            <div className="text-xs text-[var(--text-dim)] mt-0.5">
-              {exercise.prescription}{exercise.rest && (isRun ? ` · récup ${exercise.rest} en footing très lent` : ` · ${exercise.rest} repos`)}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 ml-2 shrink-0">
-            {completedSets > 0 && (
-              <span className="text-xs font-bold text-[var(--green)] bg-[var(--green-bg)] px-2 py-0.5 rounded-md">
-                {completedSets} {isHold ? "maintiens" : "séries"}
-              </span>
-            )}
-            {info && <button onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} className="text-[var(--text-dim)] text-sm px-1">ⓘ</button>}
-            <span className="text-[var(--text-dim)] text-xs">{expanded ? "▲" : "▼"}</span>
-          </div>
-        </div>
-      </button>
+    <div className="border-t border-line">
+      <div className="flex items-center gap-1">
+        <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="flex-1 min-w-0 flex items-center gap-3 py-3.5 text-left active:opacity-60">
+          <span className="flex-1 min-w-0">
+            <span className="block text-base font-semibold leading-snug">{exercise.name}</span>
+            <span className="block text-sm text-dim mt-0.5">
+              {exercise.prescription}{exercise.rest && (isRun ? `, récup ${exercise.rest} en footing très lent` : `, ${exercise.rest} de repos`)}
+            </span>
+          </span>
+          {completedSets > 0 && (
+            <span className="shrink-0 text-right">
+              <span className="display block text-2xl text-bolt">{completedSets}</span>
+              <span className="block text-[0.65rem] text-faint">{unit}</span>
+            </span>
+          )}
+          <ChevronDownIcon className={`w-4 h-4 shrink-0 text-faint transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </button>
+        {infoButton}
+      </div>
 
       {expanded && (
-        <div className="mt-3 pt-3 border-t border-[var(--border)]">
-          {exercise.note && <p className="text-xs text-[var(--text-dim)] italic mb-2">{exercise.note}</p>}
+        <div className="pb-4">
+          {exercise.note && <p className="text-sm text-dim leading-snug mb-3">{exercise.note}</p>}
 
           {!readOnly && log.sets.length > 0 && (
-            <div className="flex items-center gap-2 mb-1 text-xs text-[var(--text-dim)] font-medium">
-              <span className="w-6" />
+            <div className="flex items-center gap-2 mb-0.5 text-[0.7rem] text-faint">
+              <span className="w-5" />
               <div className="flex-1 flex gap-2">
                 <span className="flex-1 text-center">{isRun ? "Minutes" : isHold ? "Secondes" : "Reps"}</span>
-                {exercise.tag !== "prehab" && <span className="w-16 text-center">{isRun ? "km" : "kg"}</span>}
-                <span className="w-14 text-center">RPE</span>
+                {isHold && <span className="w-12" />}
+                <span className="w-20 text-center">{isRun ? "Km" : "Kg"}</span>
+                <span className="w-16 text-center">RPE</span>
               </div>
             </div>
           )}
@@ -310,14 +319,15 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
           {log.sets.map((set, i) => (
             <SetInput key={i} exercise={exercise} setIndex={i} set={set} onUpdate={(s) => updateSet(i, s)} readOnly={readOnly} />
           ))}
+          {readOnly && log.sets.length === 0 && <p className="text-sm text-faint">Rien d&apos;enregistré pour cet exercice.</p>}
 
           {!readOnly && (
             <div className="flex gap-2 mt-3">
-              <button onClick={addSet} className="flex-1 text-xs font-semibold py-2.5 rounded-xl bg-[var(--surface2)] text-[var(--accent)] border border-[var(--border)] active:bg-[var(--border)]">
+              <button onClick={addSet} className="flex-1 h-12 rounded-xl border border-bolt text-bolt text-sm font-bold active:bg-bolt-soft">
                 {isRun ? "+ Ligne" : "+ Série"}
               </button>
               {log.sets.length > 0 && (
-                <button onClick={removeLastSet} className="text-xs font-semibold py-2.5 px-4 rounded-xl text-[var(--red)] bg-red-50 active:bg-red-100">
+                <button onClick={removeLastSet} className="h-12 px-4 rounded-xl text-sm font-semibold text-danger active:opacity-60">
                   Retirer
                 </button>
               )}
@@ -325,11 +335,10 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
           )}
         </div>
       )}
-      {showInfo && info && <ExerciseInfoModal info={info} name={exercise.name} onClose={() => setShowInfo(false)} />}
+      {infoSheet}
     </div>
   );
 }
-
 
 /* ─── Helpers ─── */
 function buildFallbackDay(session: SessionLog): DayRoutine {
@@ -580,26 +589,27 @@ function SessionContent() {
   if (!loaded) {
     return (
       <main className="flex-1 flex items-center justify-center">
-        <p className="text-[var(--text-dim)]">Chargement...</p>
+        <p className="text-sm text-dim">Chargement de la séance…</p>
       </main>
     );
   }
 
   if (notFound || !day) {
     return (
-      <main className="flex-1 flex flex-col items-center justify-center gap-4">
-        <p className="text-[var(--text-dim)]">Séance introuvable</p>
-        <button onClick={() => router.push("/")} className="text-[var(--accent)] underline">Retour</button>
+      <main className="flex-1 flex flex-col items-center justify-center gap-4 px-5 text-center">
+        <p className="display text-3xl">Séance introuvable</p>
+        <p className="text-sm text-dim">Elle a peut-être été supprimée, ou le lien n&apos;est plus bon.</p>
+        <button onClick={() => router.push("/")} className="h-12 px-6 rounded-xl bg-bolt text-ink text-sm font-bold">Retour aux semaines</button>
       </main>
     );
   }
 
   if (saved) {
     return (
-      <main className="flex-1 flex items-center justify-center bg-[var(--background)]">
+      <main className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 rounded-full bg-[var(--green-bg)] text-[var(--green)] flex items-center justify-center text-3xl mx-auto mb-4">✓</div>
-          <p className="text-[var(--green)] font-bold text-lg">Séance sauvegardée !</p>
+          <div className="w-20 h-20 rounded-full bg-bolt text-ink flex items-center justify-center mx-auto mb-5"><CheckIcon className="w-9 h-9" /></div>
+          <p className="display text-3xl">Séance sauvegardée</p>
         </div>
       </main>
     );
@@ -608,137 +618,135 @@ function SessionContent() {
   const routineIds = new Set(day.sections.flatMap((s) => s.exercises.map((e) => e.id)));
   const orphans = readOnly ? Object.values(exerciseLogs).filter((l) => !routineIds.has(l.exerciseId) && l.sets.length > 0) : [];
 
-  let headerStatus: React.ReactNode = <span className="text-xs text-[var(--text-dim)]">{totalSets} séries</span>;
+  let headerStatus: React.ReactNode = <span className="text-sm text-dim">{totalSets} série{totalSets > 1 ? "s" : ""}</span>;
   if (readOnly) {
     headerStatus = (
-      <button onClick={startEditing} className="text-xs font-bold text-[var(--accent)] bg-[var(--accent)]/10 px-3 py-1.5 rounded-lg">
-        Modifier
-      </button>
+      <button onClick={startEditing} className="h-11 px-4 rounded-xl bg-raised-2 text-sm font-semibold">Modifier</button>
     );
   } else if (existing) {
-    headerStatus = <span className="text-xs text-[var(--text-dim)]">Mode édition</span>;
+    headerStatus = <span className="text-sm text-bolt font-semibold">Modification</span>;
   }
 
   return (
-    <main className={`flex-1 max-w-lg mx-auto w-full px-4 py-6 ${timerActive ? "pb-36" : "pb-8"}`}>
-      <div className="flex items-center justify-between mb-4">
-        <button onClick={() => router.push("/")} className="text-[var(--accent)] text-sm font-medium">← Retour</button>
+    <main className={`flex-1 max-w-lg mx-auto w-full px-5 pt-3 ${timerActive ? "pb-40" : "pb-10"}`}>
+      <div className="flex items-center justify-between mb-5">
+        <button onClick={() => router.push("/")} className="h-11 -ml-2 pr-3 flex items-center gap-1 text-sm font-semibold text-dim active:text-paper">
+          <BackIcon className="w-5 h-5" />Semaines
+        </button>
         {headerStatus}
       </div>
 
-      <h1 className="text-xl font-extrabold text-[var(--foreground)] mb-0.5">{day.label}</h1>
+      <h1 className="display text-4xl mb-2">{day.label}</h1>
       {readOnly ? (
-        <p className="text-sm text-[var(--text-dim)] mb-1">{formatLong(date)}</p>
+        <p className="text-sm text-paper">{formatLong(date)}</p>
       ) : (
-        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
-          className="block text-sm bg-[var(--surface2)] border border-[var(--border)] rounded-lg px-2 py-1 mb-1.5 text-[var(--foreground)]" />
+        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Date de la séance"
+          className="block h-11 bg-raised-2 rounded-xl px-3 text-paper" />
       )}
-      {day.focus && <p className="text-sm text-[var(--text-dim)]">{day.focus}</p>}
+      {day.focus && <p className="text-sm text-dim mt-1.5">{day.focus}</p>}
+
+      {draftRestored && !readOnly && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-bolt-soft px-4 py-3 mt-4">
+          <span className="text-sm text-bolt">Brouillon non sauvegardé restauré</span>
+          <button onClick={discardChanges} className="text-sm font-bold text-bolt underline underline-offset-2 shrink-0">Jeter</button>
+        </div>
+      )}
 
       {day.brief && (
-        <div className="border border-[var(--orange)]/40 bg-[var(--orange-bg)]/50 rounded-2xl p-4 mt-4">
-          <h2 className="text-xs font-bold text-[var(--orange)] uppercase tracking-widest mb-2">Déroulé de la séance</h2>
-          <ol className="space-y-2">
+        <section className="bg-raised rounded-2xl px-4 py-4 mt-5">
+          <h2 className="text-sm font-semibold mb-3">Déroulé de la séance</h2>
+          <ol className="space-y-3">
             {day.brief.map((step, i) => (
-              <li key={i} className="flex gap-2 text-sm text-[var(--foreground)] leading-snug">
-                <span className="shrink-0 font-bold text-[var(--orange)]">{i + 1}.</span>
+              <li key={i} className="flex gap-3 text-[0.95rem] leading-snug">
+                <span className="display text-2xl text-bolt w-5 shrink-0">{i + 1}</span>
                 <span>{step}</span>
               </li>
             ))}
           </ol>
-        </div>
-      )}
-      <div className="mb-6" />
-
-      {draftRestored && !readOnly && (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--orange-bg)] px-3 py-2 mb-4">
-          <span className="text-xs text-[var(--orange)] font-medium">Brouillon non sauvegardé restauré</span>
-          <button onClick={discardChanges} className="text-xs font-bold text-[var(--orange)] underline shrink-0">Jeter</button>
-        </div>
+          {day.briefNotes?.map((note) => (
+            <p key={note} className="text-sm text-dim leading-snug mt-3 first-of-type:border-t first-of-type:border-line first-of-type:pt-3">{note}</p>
+          ))}
+        </section>
       )}
 
       {day.sections.map((section, si) => (
-        <div key={`${si}-${section.title}`} className="mb-6">
-          <h2 className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-widest mb-2">{section.title}</h2>
-          {section.exercises.map((ex) => {
-            const log = exerciseLogs[ex.id] || { exerciseId: ex.id, exerciseName: ex.name, tag: ex.tag, sets: [] };
-            return (
-              <ExerciseCard key={ex.id} exercise={ex} log={log}
-                onLogUpdate={(l) => updateExerciseLog(ex.id, l)} onStartTimer={startTimer} readOnly={readOnly} />
-            );
-          })}
-        </div>
+        <section key={`${si}-${section.title}`} className="mt-8">
+          <h2 className="text-sm font-semibold text-dim mb-2">{section.title}</h2>
+          <div className="border-b border-line">
+            {section.exercises.map((ex) => {
+              const log = exerciseLogs[ex.id] || { exerciseId: ex.id, exerciseName: ex.name, tag: ex.tag, sets: [] };
+              return (
+                <ExerciseCard key={ex.id} exercise={ex} log={log}
+                  onLogUpdate={(l) => updateExerciseLog(ex.id, l)} onStartTimer={startTimer} readOnly={readOnly} />
+              );
+            })}
+          </div>
+        </section>
       ))}
 
       {orphans.length > 0 && (
-        <div className="mb-6">
-          <h2 className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-widest mb-2">Autres exercices</h2>
-          {orphans.map((log) => (
-            <div key={log.exerciseId} className="bg-white border border-[var(--border)] border-l-[3px] border-l-[var(--text-dim)] rounded-xl p-3 mb-2 shadow-sm">
-              <div className="font-semibold text-sm text-[var(--foreground)]">{log.exerciseName}</div>
-              <div className="mt-2 space-y-1">
+        <section className="mt-8">
+          <h2 className="text-sm font-semibold text-dim mb-2">Autres exercices</h2>
+          <div className="border-b border-line">
+            {orphans.map((log) => (
+              <div key={log.exerciseId} className="border-t border-line py-3">
+                <div className="text-base font-semibold">{log.exerciseName}</div>
                 {log.sets.map((set, i) => (
-                  <div key={i} className="flex items-center gap-2 py-1">
-                    <span className="text-xs text-[var(--text-dim)] w-6 shrink-0 font-medium">#{i + 1}</span>
-                    <span className="text-sm font-semibold">{log.tag === "run" ? runSetLabel(set) : `${set.value}${log.tag === "fl" || log.tag === "flag" ? "s" : " reps"}`}</span>
-                    {set.weight > 0 && <span className="text-sm text-[var(--text-dim)]">+{set.weight}kg</span>}
-                    {set.rpe > 0 && <span className="text-xs text-[var(--text-dim)]">@RPE {set.rpe}</span>}
+                  <div key={i} className="flex items-baseline gap-3 py-1">
+                    <span className="display text-lg text-faint w-5 shrink-0">{i + 1}</span>
+                    <span className="text-[0.95rem] font-semibold">{setLabel(log.tag, undefined, set)}</span>
+                    {set.weight > 0 && <span className="text-sm text-dim">+{set.weight} kg</span>}
+                    {set.rpe > 0 && <span className="text-sm text-dim ml-auto">RPE {set.rpe}</span>}
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
       )}
 
-      <div className="border border-[var(--border)] rounded-2xl p-4 bg-white shadow-sm mt-6">
-        <h3 className="font-bold text-sm mb-3 text-[var(--foreground)]">Bilan de la séance</h3>
+      <section className="mt-10">
+        <h2 className="display text-3xl mb-4">Bilan de la séance</h2>
 
         {readOnly ? (
           <>
-            {sessionRpe > 0 && <p className="text-sm">RPE global : <strong>{sessionRpe}</strong></p>}
-            {sessionNotes && <p className="text-sm text-[var(--text-dim)] italic mt-2 whitespace-pre-line">{sessionNotes}</p>}
-            {!sessionRpe && !sessionNotes && <p className="text-sm text-[var(--text-dim)]">Aucun bilan enregistré</p>}
+            {sessionRpe > 0 && (
+              <p className="flex items-baseline gap-2 mb-3"><span className="display text-5xl text-bolt">{sessionRpe}</span><span className="text-sm text-dim">RPE global</span></p>
+            )}
+            {sessionNotes && <p className="text-[0.95rem] text-paper leading-relaxed whitespace-pre-line">{sessionNotes}</p>}
+            {!sessionRpe && !sessionNotes && <p className="text-sm text-dim">Aucun bilan enregistré pour cette séance.</p>}
           </>
         ) : (
           <>
-            <div className="mb-3">
-              <label className="text-xs text-[var(--text-dim)] block mb-1.5 font-medium">RPE global</label>
-              <div className="flex gap-1.5">
+            <div className="mb-5">
+              <label className="text-sm text-dim block mb-2">RPE global</label>
+              <div className="flex gap-2">
                 {[5, 6, 7, 8, 9, 10].map((v) => (
-                  <button key={v} onClick={() => setSessionRpe(sessionRpe === v ? 0 : v)}
-                    className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                      sessionRpe === v ? "bg-[var(--accent)] text-white shadow-sm" : "bg-[var(--surface2)] text-[var(--text-dim)] border border-[var(--border)]"
-                    }`}>{v}</button>
+                  <button key={v} onClick={() => setSessionRpe(sessionRpe === v ? 0 : v)} aria-pressed={sessionRpe === v}
+                    className={`display flex-1 h-12 rounded-xl text-2xl ${sessionRpe === v ? "bg-bolt text-ink" : "bg-raised-2 text-dim"}`}>{v}</button>
                 ))}
               </div>
             </div>
-            <div className="mb-4">
-              <label className="text-xs text-[var(--text-dim)] block mb-1.5 font-medium">Notes</label>
-              <textarea value={sessionNotes} onChange={(e) => setSessionNotes(e.target.value)}
-                placeholder="Comment c'était ? Douleurs ? Progrès ?" rows={3}
-                className="w-full bg-[var(--surface2)] border border-[var(--border)] rounded-xl px-3 py-2.5 text-sm resize-none text-[var(--foreground)]" />
+            <div className="mb-6">
+              <label htmlFor="session-notes" className="text-sm text-dim block mb-2">Notes</label>
+              <textarea id="session-notes" value={sessionNotes} onChange={(e) => setSessionNotes(e.target.value)}
+                placeholder="Sensations, douleurs, progrès" rows={4}
+                className="w-full bg-raised-2 rounded-xl px-4 py-3 resize-none text-paper placeholder:text-faint" />
             </div>
             <button onClick={saveSession} disabled={saving || totalSets === 0}
-              className={`w-full py-3.5 rounded-2xl font-bold text-sm transition-colors ${
-                totalSets === 0 ? "bg-[var(--surface2)] text-[var(--text-dim)] border border-[var(--border)] cursor-not-allowed"
-                  : "bg-[var(--accent)] text-white shadow-sm active:opacity-90"
-              }`}>
-              {saving ? "Sauvegarde..." : `Sauvegarder (${totalSets} séries)`}
+              className={`w-full h-14 rounded-2xl font-bold ${totalSets === 0 ? "bg-raised-2 text-faint" : "bg-bolt text-ink active:opacity-90"}`}>
+              {saving ? "Sauvegarde…" : `Sauvegarder (${totalSets} séries)`}
             </button>
+            {totalSets === 0 && <p className="text-xs text-faint text-center mt-2">Enregistre au moins une série pour sauvegarder.</p>}
             {existing && (
-              <div className="flex gap-2 mt-3">
-                <button onClick={discardChanges} className="flex-1 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-dim)] bg-[var(--surface2)] border border-[var(--border)]">
-                  Annuler les modifications
-                </button>
-                <button onClick={deleteSession} className="py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--red)] bg-red-50 active:bg-red-100">
-                  Supprimer
-                </button>
+              <div className="flex items-center justify-between mt-4">
+                <button onClick={discardChanges} className="h-11 text-sm font-semibold text-dim active:text-paper">Annuler les modifications</button>
+                <button onClick={deleteSession} className="h-11 text-sm font-semibold text-danger active:opacity-60">Supprimer</button>
               </div>
             )}
           </>
         )}
-      </div>
+      </section>
 
       {timerActive && <RestTimer key={timerKey} duration={timerDuration} exerciseName={timerExercise} onDismiss={() => setTimerActive(false)} />}
     </main>
@@ -747,7 +755,7 @@ function SessionContent() {
 
 export default function SessionPage() {
   return (
-    <Suspense fallback={<div className="flex-1 flex items-center justify-center text-[var(--text-dim)]">Chargement...</div>}>
+    <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm text-dim">Chargement de la séance…</div>}>
       <SessionContent />
     </Suspense>
   );

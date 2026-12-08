@@ -7,21 +7,16 @@ import { SessionLog, SkillTag } from "@/lib/types";
 import { getTemplate, pickerTemplates } from "@/lib/templates";
 import { RUN_PLAN_NAME, runWeekOf } from "@/lib/run-plan";
 import { blockFor, blockWeek, plannedFor, PlannedSession, PROGRAM_END, PROGRAM_START } from "@/lib/program";
-import { addDays, formatDayLabel, formatLong, formatShort, mondayOf, sessionDate, todayStr } from "@/lib/dates";
+import { addDays, formatLong, formatShort, mondayOf, parseDateStr, sessionDate, todayStr } from "@/lib/dates";
+import { CheckIcon, ChevronIcon, PlusIcon } from "@/app/components/icons";
 
-const tagStyle: Partial<Record<SkillTag, { label: string; cls: string }>> = {
-  fl: { label: "FL", cls: "bg-[var(--green-bg)] text-[var(--green)]" },
-  hspu: { label: "HSPU", cls: "bg-[var(--blue-bg)] text-[var(--blue)]" },
-  flag: { label: "FLAG", cls: "bg-[var(--orange-bg)] text-[var(--orange)]" },
-  acc: { label: "FORCE", cls: "bg-[var(--accent)]/10 text-[var(--accent)]" },
-  run: { label: "RUN", cls: "bg-[var(--orange-bg)] text-[var(--orange)]" },
-};
+const tagWord: Partial<Record<SkillTag, string>> = { fl: "Front lever", hspu: "HSPU", flag: "Drapeau", acc: "Force", run: "Course" };
+const weekdays = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 
-function rpeColor(rpe?: number): string {
-  if (!rpe) return "text-[var(--text-dim)]";
-  if (rpe <= 7) return "text-[var(--green)]";
-  if (rpe <= 8) return "text-[var(--orange)]";
-  return "text-[var(--red)]";
+function rpeTone(rpe: number): string {
+  if (rpe <= 7) return "text-paper";
+  if (rpe <= 8) return "text-bolt";
+  return "text-danger";
 }
 
 function shortLabel(label: string): string {
@@ -34,54 +29,53 @@ function sessionTags(s: SessionLog): SkillTag[] {
   return skills.length > 0 ? skills : ["acc"];
 }
 
-function Tags({ tags, extra }: { tags: SkillTag[]; extra?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-1.5 mt-1">
-      {tags.map((t) => tagStyle[t] && (
-        <span key={t} className={`text-[0.65rem] font-semibold px-1.5 py-0.5 rounded-md ${tagStyle[t]!.cls}`}>{tagStyle[t]!.label}</span>
-      ))}
-      {extra}
-    </div>
-  );
-}
+const words = (tags: SkillTag[]) => tags.map((t) => tagWord[t]).filter(Boolean).join(", ");
 
-function DoneCard({ session }: { session: SessionLog }) {
+function DoneRow({ session }: { session: SessionLog }) {
   return (
-    <Link href={`/session?id=${encodeURIComponent(session.id)}`}
-      className="block rounded-xl border border-[var(--green)]/50 bg-[var(--green-bg)]/20 p-2.5 active:scale-[0.98] transition-all">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-sm">{shortLabel(session.dayLabel)}</span>
-        <span className="text-[0.65rem] font-bold text-[var(--green)] bg-[var(--green-bg)] px-1.5 py-0.5 rounded-full">✓</span>
-      </div>
-      <Tags tags={sessionTags(session)} extra={session.sessionRpe ? (
-        <span className={`text-[0.65rem] font-bold ml-auto ${rpeColor(session.sessionRpe)}`}>RPE {session.sessionRpe}</span>
-      ) : null} />
+    <Link href={`/session?id=${encodeURIComponent(session.id)}`} className="flex items-center gap-3 py-1.5 active:opacity-60">
+      <span className="shrink-0 w-6 h-6 rounded-full bg-paper text-ink flex items-center justify-center"><CheckIcon className="w-3.5 h-3.5" /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[0.95rem] font-semibold leading-snug">{shortLabel(session.dayLabel)}</span>
+        <span className="block text-xs text-dim">{words(sessionTags(session))}</span>
+      </span>
+      {session.sessionRpe ? (
+        <span className={`shrink-0 text-right ${rpeTone(session.sessionRpe)}`}>
+          <span className="display block text-xl">{session.sessionRpe}</span>
+          <span className="block text-[0.65rem] text-faint">RPE</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
 
-function PlannedCard({ planned, date, isToday, isPast }: { planned: PlannedSession; date: string; isToday: boolean; isPast: boolean }) {
+function PlannedRow({ planned, date, isToday, isPast }: { planned: PlannedSession; date: string; isToday: boolean; isPast: boolean }) {
   const startable = !!planned.template && !!getTemplate(planned.template);
-  let tone = "border-dashed border-[var(--border)] bg-white";
-  if (isToday) tone = "border-[var(--accent)] bg-gradient-to-br from-[#fff9f5] to-white shadow-sm";
-  else if (isPast) tone = "border-[var(--border)] bg-[var(--surface2)]/50 opacity-50";
-  const cls = `block rounded-xl border p-2.5 ${tone}`;
+  const href = `/session?template=${planned.template}&date=${date}`;
+
+  if (isToday && startable) {
+    return (
+      <Link href={href} className="flex items-center gap-3 rounded-2xl bg-bolt text-ink px-4 py-3.5 active:opacity-90">
+        <span className="flex-1 min-w-0">
+          <span className="block text-base font-bold leading-snug">{planned.label}</span>
+          <span className="block text-xs font-medium opacity-70">À faire aujourd&apos;hui</span>
+        </span>
+        <ChevronIcon className="w-5 h-5 shrink-0" />
+      </Link>
+    );
+  }
+
   const body = (
     <>
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-sm">{planned.label}</span>
-        {isToday && <span className="text-[0.65rem] font-bold text-[var(--accent)]">PRÉVU AUJOURD&apos;HUI</span>}
-        {isPast && <span className="text-[0.65rem] text-[var(--text-dim)]">non faite</span>}
-      </div>
-      <Tags tags={planned.tags} />
+      <span className={`shrink-0 w-6 h-6 rounded-full border ${isPast ? "border-line" : "border-faint border-dashed"}`} />
+      <span className="flex-1 min-w-0">
+        <span className={`block text-[0.95rem] font-medium leading-snug ${isPast ? "text-faint" : "text-dim"}`}>{planned.label}</span>
+        <span className="block text-xs text-faint">{isPast ? "Non faite" : words(planned.tags)}</span>
+      </span>
     </>
   );
-  if (!startable) return <div className={cls}>{body}</div>;
-  return (
-    <Link href={`/session?template=${planned.template}&date=${date}`} className={`${cls} active:scale-[0.98] transition-all`}>
-      {body}
-    </Link>
-  );
+  if (!startable) return <div className="flex items-center gap-3 py-1.5">{body}</div>;
+  return <Link href={href} className="flex items-center gap-3 py-1.5 active:opacity-60">{body}</Link>;
 }
 
 /** Runs have one template per plan week, so one logged on another day still counts as done */
@@ -98,22 +92,24 @@ function DayRow({ date, sessions, loggedTypes, onAdd }: {
   const isToday = date === today;
   const planned = plannedFor(date).filter((p) => !isDone(p, sessions, loggedTypes));
   const empty = sessions.length === 0 && planned.length === 0;
+  const d = parseDateStr(date);
+  let numeralTone = "text-paper";
+  if (isToday) numeralTone = "text-bolt";
+  else if (empty) numeralTone = "text-faint";
 
   return (
-    <div className="flex items-start gap-2">
-      <div className={`w-12 shrink-0 pt-2.5 text-xs font-bold ${isToday ? "text-[var(--accent)]" : "text-[var(--text-dim)]"}`}>
-        {formatDayLabel(date)}
+    <div className="flex items-start gap-3 py-2.5 border-t border-line">
+      <div className="w-10 shrink-0 text-center pt-0.5">
+        <div className={`display text-[1.9rem] ${numeralTone}`}>{String(d.getDate()).padStart(2, "0")}</div>
+        <div className={`text-[0.7rem] ${isToday ? "text-bolt font-semibold" : "text-faint"}`}>{weekdays[d.getDay()]}</div>
       </div>
-      <div className="flex-1 min-w-0 space-y-1.5">
-        {sessions.map((s) => <DoneCard key={s.id} session={s} />)}
-        {planned.map((p) => <PlannedCard key={p.label} planned={p} date={date} isToday={isToday} isPast={date < today} />)}
-        {empty && (
-          <div className={`h-9 rounded-xl ${isToday ? "border border-[var(--accent)]/30 bg-[var(--surface)]" : ""}`} />
-        )}
+      <div className="flex-1 min-w-0 space-y-1.5 pt-0.5">
+        {sessions.map((s) => <DoneRow key={s.id} session={s} />)}
+        {planned.map((p) => <PlannedRow key={p.label} planned={p} date={date} isToday={isToday} isPast={date < today} />)}
       </div>
-      <button onClick={() => onAdd(date)} aria-label={`Ajouter une séance le ${date}`}
-        className="w-8 h-9 shrink-0 rounded-lg text-[var(--text-dim)] active:bg-[var(--surface2)] text-lg leading-none">
-        +
+      <button onClick={() => onAdd(date)} aria-label={`Ajouter une séance le ${formatLong(date)}`}
+        className="w-11 h-11 -mr-2 shrink-0 flex items-center justify-center text-faint active:text-paper">
+        <PlusIcon className="w-4 h-4" />
       </button>
     </div>
   );
@@ -129,45 +125,57 @@ function WeekBlock({ monday, sessionsByDate, loggedTypes, onAdd }: {
   const isCurrentWeek = monday === mondayOf(todayStr());
   const weekBlocks = [...new Set(days.map((d) => blockFor(d)).filter((b) => b !== undefined))];
   const runWeek = runWeekOf(monday);
+  const labels = [
+    ...weekBlocks.map((b) => `${b.short}${b.end > addDays(b.start, 6) ? ` S${blockWeek(b, monday)}` : ""}`),
+    ...(runWeek ? [`Run S${runWeek}`] : []),
+  ];
 
   return (
-    <div className="mb-6">
-      <div className="flex items-center gap-2 mb-2 px-1">
-        <h2 className="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">
-          {formatShort(days[0])} — {formatShort(days[6])}
+    <section className="mb-8">
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <h2 className={`display text-2xl ${isCurrentWeek ? "text-paper" : "text-dim"}`}>
+          {formatShort(days[0])} – {formatShort(days[6])}
         </h2>
-        {weekBlocks.map((b) => (
-          <span key={b.name} className="text-[0.65rem] font-bold text-[var(--text-dim)]">
-            {b.short}{b.end > addDays(b.start, 6) ? ` S${blockWeek(b, monday)}` : ""}
-          </span>
-        ))}
-        {runWeek && <span className="text-[0.65rem] font-bold text-[var(--orange)]">Run S{runWeek}</span>}
-        {isCurrentWeek && <span className="text-[0.65rem] font-bold text-[var(--accent)] ml-auto">← Cette semaine</span>}
+        <p className="text-xs text-faint text-right">{labels.join(", ")}</p>
       </div>
-      <div className="space-y-1.5">
+      <div className="border-b border-line">
         {days.map((d) => <DayRow key={d} date={d} sessions={sessionsByDate.get(d) ?? []} loggedTypes={loggedTypes} onAdd={onAdd} />)}
       </div>
-    </div>
+    </section>
   );
 }
 
 function TemplatePicker({ date, onClose }: { date: string; onClose: () => void }) {
   const router = useRouter();
+  const all = pickerTemplates(date);
+  const groups = [
+    { title: "Salle", items: all.filter((t) => !t.tags.includes("run")) },
+    { title: "Course", items: all.filter((t) => t.tags.includes("run")) },
+  ];
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 pb-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="font-bold text-base mb-1">Nouvelle séance</h3>
-        <p className="text-xs text-[var(--text-dim)] mb-4">{formatLong(date)}</p>
-        <div className="space-y-2">
-          {pickerTemplates(date).map((t) => (
-            <button key={t.id} onClick={() => router.push(`/session?template=${t.id}&date=${date}`)}
-              className="w-full text-left rounded-xl border border-[var(--border)] p-3 active:scale-[0.98] transition-all">
-              <div className="font-semibold text-sm">{t.label}</div>
-              <div className="text-xs text-[var(--text-dim)]">{t.focus}</div>
-            </button>
-          ))}
-        </div>
+      <div className="absolute inset-0 bg-black/60" />
+      <div className="relative bg-raised rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto px-5 pt-3 pb-8" onClick={(e) => e.stopPropagation()}>
+        <div className="w-10 h-1 rounded-full bg-line mx-auto mb-4" />
+        <h3 className="display text-3xl">Nouvelle séance</h3>
+        <p className="text-sm text-dim mb-4">{formatLong(date)}</p>
+        {groups.map((g) => (
+          <div key={g.title} className="mb-4">
+            <h4 className="text-xs font-semibold text-faint mb-1">{g.title}</h4>
+            <div className="border-b border-line">
+              {g.items.map((t) => (
+                <button key={t.id} onClick={() => router.push(`/session?template=${t.id}&date=${date}`)}
+                  className="w-full text-left flex items-center gap-3 py-3 border-t border-line active:opacity-60">
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[0.95rem] font-semibold leading-snug">{t.label}</span>
+                    <span className="block text-xs text-dim">{t.focus}</span>
+                  </span>
+                  <ChevronIcon className="w-4 h-4 shrink-0 text-faint" />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -216,31 +224,29 @@ export default function Home() {
   const currentBlock = loaded ? blockFor(today) : undefined;
 
   return (
-    <main className="flex-1 max-w-lg mx-auto w-full px-4">
-      <div className="sticky top-0 z-20 bg-[var(--background)] pt-4 pb-3 border-b border-[var(--border)] mb-4">
-        <div className="flex items-start justify-between">
-          <div className="min-w-0 mr-2">
-            <h1 className="text-xl font-extrabold text-[var(--foreground)]">Entraînement</h1>
-            <p className="text-xs text-[var(--text-dim)] min-h-4">{loaded && (currentBlock?.name ?? (runWeekOf(today) ? RUN_PLAN_NAME : "Hors bloc"))}</p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button onClick={() => setPickerDate(today)}
-              className="text-xs font-bold text-white bg-[var(--accent)] px-3 py-1.5 rounded-lg whitespace-nowrap active:opacity-90">
-              + Séance
-            </button>
+    <main className="flex-1 max-w-lg mx-auto w-full px-5">
+      <header className="sticky top-0 z-20 bg-ink pt-5 pb-3 mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="display text-4xl min-w-0 pt-1">Entraînement</h1>
+          <div className="flex items-center gap-1 shrink-0">
             <button onClick={() => currentWeekRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="text-xs font-bold text-[var(--accent)] bg-[var(--accent)]/10 px-3 py-1.5 rounded-lg active:bg-[var(--accent)]/20">
+              className="h-11 px-3 text-sm font-semibold text-dim active:text-paper">
               Aujourd&apos;hui
+            </button>
+            <button onClick={() => setPickerDate(today)} aria-label="Nouvelle séance aujourd'hui"
+              className="w-11 h-11 rounded-full bg-bolt text-ink flex items-center justify-center active:opacity-90">
+              <PlusIcon className="w-5 h-5" />
             </button>
           </div>
         </div>
-      </div>
+        <p className="text-sm text-dim min-h-5 mt-1">{loaded && (currentBlock?.name ?? (runWeekOf(today) ? RUN_PLAN_NAME : "Hors bloc"))}</p>
+      </header>
 
-      {!loaded && <p className="text-sm text-[var(--text-dim)] text-center py-12">Chargement...</p>}
-      {error && <p className="text-sm text-[var(--red)] text-center mb-4">Impossible de charger les séances. Vérifie ta connexion.</p>}
+      {!loaded && <p className="text-sm text-dim py-12">Chargement des séances…</p>}
+      {error && <p className="text-sm text-danger mb-4">Les séances n&apos;ont pas pu être chargées. Vérifie ta connexion, puis recharge la page.</p>}
 
       {loaded && mondays.map((m) => (
-        <div key={m} ref={m === currentMonday ? currentWeekRef : undefined} className="scroll-mt-24">
+        <div key={m} ref={m === currentMonday ? currentWeekRef : undefined} className="scroll-mt-28">
           <WeekBlock monday={m} sessionsByDate={sessionsByDate} loggedTypes={loggedTypes} onAdd={setPickerDate} />
         </div>
       ))}
