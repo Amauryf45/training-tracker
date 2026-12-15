@@ -17,8 +17,8 @@ export interface Block {
   end: string;
   /** Recurring plan by weekday (0 = Sunday) */
   byWeekday?: Record<number, PlannedSession>;
-  /** One-off plan by date, wins over byWeekday */
-  byDate?: Record<string, PlannedSession>;
+  /** One-off plan by date, wins over byWeekday; null clears that day */
+  byDate?: Record<string, PlannedSession | null>;
   /** Weeks already done before a pause, so the week count carries on (S2 after a light week) */
   weekOffset?: number;
 }
@@ -94,6 +94,14 @@ export const blocks: Block[] = [
     start: "2026-12-14",
     end: "2026-12-20",
     byWeekday: bloc2Week,
+    // Busy week: run Tue, climbing Wed, push before pull so pulling gets 48 h after climbing
+    byDate: {
+      "2026-12-14": null,
+      "2026-12-15": null,
+      "2026-12-16": { label: "Escalade", tags: [] },
+      "2026-12-17": bloc2Week[2],
+      "2026-12-18": bloc2Week[1],
+    },
   },
   {
     name: "Semaine légère — Noël (RPE 7)",
@@ -133,7 +141,7 @@ export function blockFor(date: string): Block | undefined {
 export function plannedFor(date: string): PlannedSession[] {
   const planned: PlannedSession[] = [];
   const block = blockFor(date);
-  const gym = block?.byDate?.[date] ?? block?.byWeekday?.[parseDateStr(date).getDay()];
+  const gym = block?.byDate && date in block.byDate ? block.byDate[date] : block?.byWeekday?.[parseDateStr(date).getDay()];
   if (gym) planned.push(gym);
   const plannedRun = runsOfWeek(date).find((r) => r.date === date);
   if (plannedRun) planned.push({ label: plannedRun.template.label, tags: ["run"], template: plannedRun.template.id });

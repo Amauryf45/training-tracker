@@ -235,12 +235,18 @@ export function runWeekOf(date: string): number | undefined {
 }
 
 /** The two planned runs of the week containing `date`: [Wednesday quality, Sunday long] */
+/** Weeks where the runs move off Wednesday and Sunday: days counted from Monday (0) */
+const MOVED_RUNS: Record<string, { quality: number; long: number }> = {
+  "2026-12-14": { quality: 5, long: 1 }, // long run with a friend on Tuesday, quality on Saturday
+};
+
 export function runsOfWeek(date: string): { date: string; template: DayRoutine }[] {
   const week = runWeekOf(date);
   if (!week) return [];
   const monday = mondayOf(date);
+  const days = MOVED_RUNS[monday] ?? { quality: 2, long: 6 };
   return [
-    { date: addDays(monday, 2), template: qualityTemplate(week) },
-    { date: addDays(monday, 6), template: longTemplate(week) },
-  ];
+    { date: addDays(monday, days.long), template: longTemplate(week) },
+    { date: addDays(monday, days.quality), template: qualityTemplate(week) },
+  ].sort((a, b) => a.date.localeCompare(b.date));
 }
