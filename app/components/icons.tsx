@@ -11,6 +11,10 @@ export const CheckIcon = ({ className }: IconProps) => (
   <svg {...base} strokeWidth={3} className={className} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
 
+export const DashIcon = ({ className }: IconProps) => (
+  <svg {...base} strokeWidth={2.6} className={className} aria-hidden="true"><path d="M7 12h10" /></svg>
+);
+
 export const ChevronIcon = ({ className }: IconProps) => (
   <svg {...base} strokeWidth={2.4} className={className} aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
 );

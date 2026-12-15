@@ -514,6 +514,7 @@ function SessionContent() {
 
   const totalSets = Object.values(exerciseLogs).reduce((n, l) => n + l.sets.filter((s) => s.value > 0).length, 0);
   const hasContent = totalSets > 0 || sessionNotes !== "" || sessionRpe > 0;
+  const canSave = totalSets > 0 || sessionNotes.trim() !== "" || sessionRpe > 0;
 
   useEffect(() => {
     if (!loaded || mode === "view" || saved || !hasContent) return;
@@ -733,11 +734,12 @@ function SessionContent() {
                 placeholder="Sensations, douleurs, progrès" rows={4}
                 className="w-full bg-raised-2 rounded-xl px-4 py-3 resize-none text-paper placeholder:text-faint" />
             </div>
-            <button onClick={saveSession} disabled={saving || totalSets === 0}
-              className={`w-full h-14 rounded-2xl font-bold ${totalSets === 0 ? "bg-raised-2 text-faint" : "bg-bolt text-ink active:opacity-90"}`}>
-              {saving ? "Sauvegarde…" : `Sauvegarder (${totalSets} séries)`}
+            <button onClick={saveSession} disabled={saving || !canSave}
+              className={`w-full h-14 rounded-2xl font-bold ${!canSave ? "bg-raised-2 text-faint" : "bg-bolt text-ink active:opacity-90"}`}>
+              {saving ? "Sauvegarde…" : totalSets > 0 ? `Sauvegarder (${totalSets} séries)` : "Sauvegarder comme non faite"}
             </button>
-            {totalSets === 0 && <p className="text-xs text-faint text-center mt-2">Enregistre au moins une série pour sauvegarder.</p>}
+            {!canSave && <p className="text-xs text-faint text-center mt-2">Enregistre une série, ou explique en note pourquoi la séance n&apos;a pas eu lieu.</p>}
+            {canSave && totalSets === 0 && <p className="text-xs text-faint text-center mt-2">Aucune série : la séance apparaîtra comme non faite, avec ta note.</p>}
             {existing && (
               <div className="flex items-center justify-between mt-4">
                 <button onClick={discardChanges} className="h-11 text-sm font-semibold text-dim active:text-paper">Annuler les modifications</button>

@@ -19,7 +19,16 @@ export interface Block {
   byWeekday?: Record<number, PlannedSession>;
   /** One-off plan by date, wins over byWeekday */
   byDate?: Record<string, PlannedSession>;
+  /** Weeks already done before a pause, so the week count carries on (S2 after a light week) */
+  weekOffset?: number;
 }
+
+const bloc2Week: Record<number, PlannedSession> = {
+  1: { label: "Tirage — Volume", tags: ["fl"], template: "b2-pull-vol" },
+  2: { label: "Poussée — Volume", tags: ["hspu"], template: "b2-push-vol" },
+  4: { label: "Tirage — Intensité", tags: ["fl"], template: "b2-pull-int" },
+  5: { label: "Poussée — Intensité", tags: ["hspu"], template: "b2-push-int" },
+};
 
 const force: PlannedSession = { label: "Force lestée", tags: ["acc"] };
 
@@ -83,19 +92,28 @@ export const blocks: Block[] = [
     name: "Bloc 2 — FL + HSPU (RPE 8 max)",
     short: "Bloc 2",
     start: "2026-12-14",
-    end: "2027-01-10",
-    byWeekday: {
-      1: { label: "Tirage — Volume", tags: ["fl"], template: "b2-pull-vol" },
-      2: { label: "Poussée — Volume", tags: ["hspu"], template: "b2-push-vol" },
-      4: { label: "Tirage — Intensité", tags: ["fl"], template: "b2-pull-int" },
-      5: { label: "Poussée — Intensité", tags: ["hspu"], template: "b2-push-int" },
-    },
+    end: "2026-12-20",
+    byWeekday: bloc2Week,
+  },
+  {
+    name: "Semaine légère — Noël (RPE 7)",
+    short: "Légère",
+    start: "2026-12-21",
+    end: "2026-12-27",
+  },
+  {
+    name: "Bloc 2 — FL + HSPU (RPE 8 max)",
+    short: "Bloc 2",
+    start: "2026-12-28",
+    end: "2027-01-17",
+    weekOffset: 1,
+    byWeekday: bloc2Week,
   },
   {
     name: "Bloc 2 — Deload + Tests",
     short: "Deload",
-    start: "2027-01-11",
-    end: "2027-01-17",
+    start: "2027-01-18",
+    end: "2027-01-24",
     byWeekday: {
       1: { label: "Deload Tirage + test FL", tags: ["fl"] },
       2: { label: "Deload Poussée + test HSPU", tags: ["hspu"] },
@@ -125,5 +143,12 @@ export function plannedFor(date: string): PlannedSession[] {
 /** 1-based week index of `monday` within the block */
 export function blockWeek(block: Block, monday: string): number {
   const ms = parseDateStr(monday).getTime() - parseDateStr(block.start).getTime();
-  return Math.max(1, Math.floor(ms / (7 * 24 * 3600 * 1000)) + 1);
+  return Math.max(1, Math.floor(ms / (7 * 24 * 3600 * 1000)) + 1) + (block.weekOffset ?? 0);
+}
+
+/** "S2" for blocks longer than a week, or split around a pause; undefined for one-week blocks */
+export function blockWeekLabel(block: Block, monday: string): string | undefined {
+  const split = blocks.filter((b) => b.name === block.name).length > 1;
+  const multiWeek = parseDateStr(block.end).getTime() - parseDateStr(block.start).getTime() >= 7 * 24 * 3600 * 1000;
+  return split || multiWeek ? `S${blockWeek(block, monday)}` : undefined;
 }

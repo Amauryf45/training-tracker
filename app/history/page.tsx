@@ -62,7 +62,7 @@ export default function HistoryPage() {
           const logged = session.exercises.filter((e) => e.tag !== "prehab" && e.sets.length > 0);
           const totalSets = logged.reduce((n, e) => n + e.sets.length, 0);
           const d = parseDateStr(sessionDate(session));
-          const meta = [`${totalSets} série${totalSets === 1 ? "" : "s"}`, formatDuration(session)].filter(Boolean).join(", ");
+          const meta = totalSets === 0 ? "Non faite" : [`${totalSets} série${totalSets === 1 ? "" : "s"}`, formatDuration(session)].filter(Boolean).join(", ");
 
           return (
             <div key={session.id} className="border-t border-line">

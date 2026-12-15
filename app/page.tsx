@@ -6,9 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SessionLog, SkillTag } from "@/lib/types";
 import { getTemplate, pickerTemplates } from "@/lib/templates";
 import { RUN_PLAN_NAME, runWeekOf } from "@/lib/run-plan";
-import { blockFor, blockWeek, plannedFor, PlannedSession, PROGRAM_END, PROGRAM_START } from "@/lib/program";
+import { blockFor, blockWeekLabel, plannedFor, PlannedSession, PROGRAM_END, PROGRAM_START } from "@/lib/program";
 import { addDays, formatLong, formatShort, mondayOf, parseDateStr, sessionDate, todayStr } from "@/lib/dates";
-import { CheckIcon, ChevronIcon, PlusIcon } from "@/app/components/icons";
+import { CheckIcon, ChevronIcon, DashIcon, PlusIcon } from "@/app/components/icons";
+import { isSkipped } from "@/lib/format";
 
 const tagWord: Partial<Record<SkillTag, string>> = { fl: "Front lever", hspu: "HSPU", flag: "Drapeau", acc: "Force", run: "Course" };
 const weekdays = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
@@ -32,12 +33,17 @@ function sessionTags(s: SessionLog): SkillTag[] {
 const words = (tags: SkillTag[]) => tags.map((t) => tagWord[t]).filter(Boolean).join(", ");
 
 function DoneRow({ session }: { session: SessionLog }) {
+  const skipped = isSkipped(session);
   return (
     <Link href={`/session?id=${encodeURIComponent(session.id)}`} className="flex items-center gap-3 py-1.5 active:opacity-60">
-      <span className="shrink-0 w-6 h-6 rounded-full bg-paper text-ink flex items-center justify-center"><CheckIcon className="w-3.5 h-3.5" /></span>
+      {skipped ? (
+        <span className="shrink-0 w-6 h-6 rounded-full border border-line text-faint flex items-center justify-center"><DashIcon className="w-3.5 h-3.5" /></span>
+      ) : (
+        <span className="shrink-0 w-6 h-6 rounded-full bg-paper text-ink flex items-center justify-center"><CheckIcon className="w-3.5 h-3.5" /></span>
+      )}
       <span className="flex-1 min-w-0">
-        <span className="block text-[0.95rem] font-semibold leading-snug">{shortLabel(session.dayLabel)}</span>
-        <span className="block text-xs text-dim">{words(sessionTags(session))}</span>
+        <span className={`block text-[0.95rem] font-semibold leading-snug ${skipped ? "text-dim" : ""}`}>{shortLabel(session.dayLabel)}</span>
+        <span className="block text-xs text-dim truncate">{skipped ? `Non faite${session.notes ? ` : ${session.notes}` : ""}` : words(sessionTags(session))}</span>
       </span>
       {session.sessionRpe ? (
         <span className={`shrink-0 text-right ${rpeTone(session.sessionRpe)}`}>
@@ -126,7 +132,7 @@ function WeekBlock({ monday, sessionsByDate, loggedTypes, onAdd }: {
   const weekBlocks = [...new Set(days.map((d) => blockFor(d)).filter((b) => b !== undefined))];
   const runWeek = runWeekOf(monday);
   const labels = [
-    ...weekBlocks.map((b) => `${b.short}${b.end > addDays(b.start, 6) ? ` S${blockWeek(b, monday)}` : ""}`),
+    ...weekBlocks.map((b) => [b.short, blockWeekLabel(b, monday)].filter(Boolean).join(" ")),
     ...(runWeek ? [`Run S${runWeek}`] : []),
   ];
 

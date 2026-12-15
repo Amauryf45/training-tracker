@@ -57,7 +57,7 @@ function SessionDetail({ day }: { day: DayRoutine }) {
 }
 
 function PlanTab() {
-  const upcoming = blocks.slice(-3);
+  const upcoming = blocks.slice(-4);
   const blockSessions = templates.filter((t) => t.id.startsWith("b2-"));
 
   return (
@@ -66,8 +66,8 @@ function PlanTab() {
         <h2 className="display text-2xl mb-3">Objectifs</h2>
         <div className="space-y-2">
           {[
-            { skill: "Front Lever sans élastique", now: "5-6 s propres (nov.)", next: "Test la semaine du 11 janv.", color: "var(--paper)" },
-            { skill: "HSPU libres", now: "≈ 3 singles propres (nov.)", next: "Test la semaine du 11 janv.", color: "var(--paper)" },
+            { skill: "Front Lever sans élastique", now: "5-6 s propres (nov.)", next: "Test la semaine du 18 janv.", color: "var(--paper)" },
+            { skill: "HSPU libres", now: "≈ 3 singles propres (nov.)", next: "Test la semaine du 18 janv.", color: "var(--paper)" },
             { skill: "10 km", now: "≈ 47-48 min estimé (déc.)", next: "Moins de 45:00 — test le 28 févr.", color: "var(--bolt)" },
           ].map((t) => (
             <div key={t.skill} className="bg-raised rounded-xl p-3">
