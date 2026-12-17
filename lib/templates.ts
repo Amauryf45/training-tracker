@@ -180,6 +180,23 @@ export const templates: DayRoutine[] = [
   },
 ];
 
+/** Climbing is logged as one block of minutes with an RPE; the detail goes in the notes */
+export const climbTemplate: DayRoutine = {
+  id: "climb",
+  label: "Escalade",
+  focus: "Séance libre : durée, RPE, et le détail en notes",
+  tags: ["climb"],
+  sections: [
+    {
+      title: "Escalade",
+      tag: "climb",
+      exercises: [
+        { id: "climb-1", name: "Escalade", tag: "climb", prescription: "Durée de la séance", rest: "", type: "time", note: "Note la durée en minutes et ton RPE. Dans les notes : blocs ou voies, doigts, épaules. Grosse charge en tirage et en préhension : la séance de tirage suivante attend 48 h." },
+      ],
+    },
+  ],
+};
+
 /** One-off sessions reachable from the calendar but not offered in the "+" picker */
 const oneOffTemplates: DayRoutine[] = [
   {
@@ -235,10 +252,10 @@ const oneOffTemplates: DayRoutine[] = [
 ];
 
 export function getTemplate(id: string): DayRoutine | undefined {
-  return [...templates, ...oneOffTemplates, ...runTemplates].find((t) => t.id === id);
+  return [...templates, climbTemplate, ...oneOffTemplates, ...runTemplates].find((t) => t.id === id);
 }
 
 /** What "+" offers on a date: gym sessions, that week's two planned runs, and the optional easy run */
 export function pickerTemplates(date: string): DayRoutine[] {
-  return [...templates, ...runsOfWeek(date).map((r) => r.template), easyRunTemplate];
+  return [...templates, climbTemplate, ...runsOfWeek(date).map((r) => r.template), easyRunTemplate];
 }

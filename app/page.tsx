@@ -11,7 +11,7 @@ import { addDays, formatLong, formatShort, mondayOf, parseDateStr, sessionDate, 
 import { CheckIcon, ChevronIcon, DashIcon, PlusIcon } from "@/app/components/icons";
 import { isSkipped } from "@/lib/format";
 
-const tagWord: Partial<Record<SkillTag, string>> = { fl: "Front lever", hspu: "HSPU", flag: "Drapeau", acc: "Force", run: "Course" };
+const tagWord: Partial<Record<SkillTag, string>> = { fl: "Front lever", hspu: "HSPU", flag: "Drapeau", acc: "Force", run: "Course", climb: "Escalade" };
 const weekdays = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 
 function rpeTone(rpe: number): string {
@@ -26,7 +26,7 @@ function shortLabel(label: string): string {
 
 function sessionTags(s: SessionLog): SkillTag[] {
   if (s.dayRoutine) return s.dayRoutine.tags;
-  const skills = [...new Set(s.exercises.map((e) => e.tag))].filter((t) => t === "fl" || t === "hspu" || t === "flag" || t === "run");
+  const skills = [...new Set(s.exercises.map((e) => e.tag))].filter((t) => t === "fl" || t === "hspu" || t === "flag" || t === "run" || t === "climb");
   return skills.length > 0 ? skills : ["acc"];
 }
 
@@ -155,7 +155,8 @@ function TemplatePicker({ date, onClose }: { date: string; onClose: () => void }
   const router = useRouter();
   const all = pickerTemplates(date);
   const groups = [
-    { title: "Salle", items: all.filter((t) => !t.tags.includes("run")) },
+    { title: "Salle", items: all.filter((t) => !t.tags.includes("run") && !t.tags.includes("climb")) },
+    { title: "Autre", items: all.filter((t) => t.tags.includes("climb")) },
     { title: "Course", items: all.filter((t) => t.tags.includes("run")) },
   ];
   return (

@@ -1,4 +1,4 @@
-export type SkillTag = "fl" | "hspu" | "flag" | "prehab" | "acc" | "core" | "run";
+export type SkillTag = "fl" | "hspu" | "flag" | "prehab" | "acc" | "core" | "run" | "climb";
 
 export interface ExerciseDef {
   id: string;

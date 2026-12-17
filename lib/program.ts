@@ -98,7 +98,7 @@ export const blocks: Block[] = [
     byDate: {
       "2026-12-14": null,
       "2026-12-15": null,
-      "2026-12-16": { label: "Escalade", tags: [] },
+      "2026-12-16": { label: "Escalade", tags: ["climb"], template: "climb" },
       "2026-12-17": bloc2Week[2],
       "2026-12-18": bloc2Week[1],
     },

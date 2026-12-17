@@ -25,6 +25,7 @@ function rpeTone(rpe: number): string {
 
 function setText(tag: string, set: SetLog): string {
   if (tag === "run") return runSetLabel(set);
+  if (tag === "climb") return `${set.value} min`;
   const unit = tag === "fl" || tag === "flag" ? " s" : "";
   return `${set.value}${unit}${set.weight > 0 ? ` +${set.weight} kg` : ""}`;
 }

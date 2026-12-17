@@ -31,6 +31,7 @@ function formatTime(seconds: number): string {
 
 function setLabel(tag: string, type: string | undefined, set: SetLog): string {
   if (tag === "run" || type === "run") return runSetLabel(set);
+  if (type === "time") return `${set.value} min`;
   const isHold = type ? type === "hold" : tag === "fl" || tag === "flag";
   return `${set.value}${isHold ? " s" : " reps"}`;
 }
@@ -143,9 +144,10 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
 }) {
   const isHold = exercise.type === "hold";
   const isRun = exercise.type === "run";
+  const isMinutes = isRun || exercise.type === "time";
   const [holdTimerActive, setHoldTimerActive] = useState(false);
   let placeholder = "reps";
-  if (isRun) placeholder = "min";
+  if (isMinutes) placeholder = "min";
   else if (isHold) placeholder = "sec";
 
   if (readOnly) {
@@ -182,7 +184,7 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
                 className={field} />
             </div>
           )}
-          {!isRun && exercise.tag !== "prehab" && (
+          {!isMinutes && exercise.tag !== "prehab" && (
             <div className="w-20">
               <input type="number" inputMode="decimal" placeholder="kg" value={set.weight || ""}
                 onChange={(e) => onUpdate({ ...set, weight: Number.parseFloat(e.target.value) || 0 })}
@@ -356,7 +358,7 @@ function buildFallbackDay(session: SessionLog): DayRoutine {
 }
 
 function sectionTitle(tag: string): string {
-  const map: Record<string, string> = { fl: "Front Lever", hspu: "HSPU", flag: "Human Flag", prehab: "Échauffement", acc: "Accessoires", core: "Core", run: "Course" };
+  const map: Record<string, string> = { fl: "Front Lever", hspu: "HSPU", flag: "Human Flag", prehab: "Échauffement", acc: "Accessoires", core: "Core", run: "Course", climb: "Escalade" };
   return map[tag] || tag;
 }
 
