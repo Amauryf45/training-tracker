@@ -108,6 +108,11 @@ export const blocks: Block[] = [
     short: "Légère",
     start: "2026-12-21",
     end: "2026-12-27",
+    // No fixed days this week; these two were added once the days were known
+    byDate: {
+      "2026-12-24": bloc2Week[4],
+      "2026-12-25": bloc2Week[5],
+    },
   },
   {
     name: "Bloc 2 — FL + HSPU (RPE 8 max)",
