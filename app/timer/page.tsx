@@ -55,6 +55,7 @@ export default function TimerPage() {
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
+  // `remaining` is only read when the countdown starts or resumes; depending on it would restart the interval every tick
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, mode]);
 
@@ -70,7 +71,6 @@ export default function TimerPage() {
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, mode]);
 
   const handleStart = () => {

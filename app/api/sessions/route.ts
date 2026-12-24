@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveSession, getSessions, getSession, deleteSession } from "@/lib/kv";
 import { requireWriteKey } from "@/lib/auth";
+import { repairRunDistances } from "@/lib/migrations";
 import { SessionLog } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
+  await repairRunDistances();
   const params = req.nextUrl.searchParams;
   const id = params.get("id");
   if (id) {

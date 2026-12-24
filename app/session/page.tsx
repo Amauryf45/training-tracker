@@ -5,7 +5,7 @@ import { Suspense, useState, useCallback, useEffect, useRef } from "react";
 import { getTemplate } from "@/lib/templates";
 import { formatLong, sessionDate, todayStr } from "@/lib/dates";
 import { writeFetch } from "@/lib/write-client";
-import { runSetLabel } from "@/lib/format";
+import { distanceAtPace, formatPace, parseNumber, parsePace, runSetLabel } from "@/lib/format";
 import { DayRoutine, ExerciseDef, SetLog, ExerciseLog, SessionLog } from "@/lib/types";
 import { getExerciseInfo, ExerciseInfo } from "@/lib/exercise-info";
 import { useKeepAlive } from "@/app/components/use-keep-alive";
@@ -69,7 +69,7 @@ function ExerciseInfoModal({ info, name, onClose }: { info: ExerciseInfo; name: 
 
 /* ─── Rest Timer (real-time based, survives background) ─── */
 function RestTimer({ duration, exerciseName, onDismiss }: { duration: number; exerciseName: string; onDismiss: () => void }) {
-  const endTimeRef = useRef(Date.now() + duration * 1000);
+  const endTimeRef = useRef(0); // set when the effect starts the countdown
   const [remaining, setRemaining] = useState(duration);
   const vibratedRef = useRef(false);
 
@@ -115,7 +115,7 @@ function RestTimer({ duration, exerciseName, onDismiss }: { duration: number; ex
 
 /* ─── Hold Timer (real-time based) ─── */
 function HoldTimer({ onStop }: { onStop: (seconds: number) => void }) {
-  const startRef = useRef(Date.now());
+  const startRef = useRef(0); // set when the effect starts the clock
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -138,6 +138,30 @@ function HoldTimer({ onStop }: { onStop: (seconds: number) => void }) {
   );
 }
 
+/* ─── Number field: keeps what was typed, so "10," or "10.5" survive ─── */
+function NumField({ value, onChange, placeholder, label }: {
+  value: number; onChange: (n: number) => void; placeholder: string; label: string;
+}) {
+  const [text, setText] = useState(value ? String(value) : "");
+  const [seen, setSeen] = useState(value);
+  // The value changed from outside (hold timer, restored draft): show it
+  if (value !== seen) {
+    setSeen(value);
+    if (parseNumber(text) !== value) setText(value ? String(value) : "");
+  }
+  return (
+    <input type="text" inputMode="decimal" placeholder={placeholder} aria-label={label} value={text}
+      onChange={(e) => {
+        const next = e.target.value.replace(/[^0-9.,:]/g, "");
+        const n = parseNumber(next);
+        setText(next);
+        setSeen(n);
+        onChange(n);
+      }}
+      className={field} />
+  );
+}
+
 /* ─── Set Input Row ─── */
 function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
   exercise: ExerciseDef; setIndex: number; set: SetLog; onUpdate: (set: SetLog) => void; readOnly: boolean;
@@ -146,6 +170,8 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
   const isRun = exercise.type === "run";
   const isMinutes = isRun || exercise.type === "time";
   const [holdTimerActive, setHoldTimerActive] = useState(false);
+  const [paceText, setPaceText] = useState(set.distanceKm && set.value ? formatPace((set.value * 60) / set.distanceKm) : "");
+  const pace = parsePace(paceText);
   let placeholder = "reps";
   if (isMinutes) placeholder = "min";
   else if (isHold) placeholder = "sec";
@@ -167,9 +193,8 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
         <span className="display text-xl text-faint w-5 shrink-0">{setIndex + 1}</span>
         <div className="flex-1 flex gap-2">
           <div className="flex-1 flex gap-2">
-            <input type="number" inputMode="decimal" placeholder={placeholder}
-              value={set.value || ""} onChange={(e) => onUpdate({ ...set, value: Number.parseFloat(e.target.value) || 0 })}
-              className={field} />
+            <NumField value={set.value} placeholder={placeholder} label={placeholder}
+              onChange={(n) => onUpdate(isRun ? { ...set, value: n, distanceKm: pace && n ? distanceAtPace(n, pace) : undefined } : { ...set, value: n })} />
             {isHold && (
               <button onClick={() => setHoldTimerActive(true)} aria-label="Chronométrer le maintien"
                 className="shrink-0 w-12 h-12 bg-raised-2 rounded-xl text-bolt flex items-center justify-center">
@@ -178,17 +203,21 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
             )}
           </div>
           {isRun && (
-            <div className="w-20">
-              <input type="number" inputMode="decimal" placeholder="km" value={set.distanceKm || ""}
-                onChange={(e) => onUpdate({ ...set, distanceKm: Number.parseFloat(e.target.value) || undefined })}
+            <div className="w-24">
+              <input type="text" inputMode="decimal" placeholder="min/km" aria-label="Allure en minutes par kilomètre" value={paceText}
+                onChange={(e) => {
+                  const next = e.target.value.replace(/[^0-9.,:'’]/g, "");
+                  const p = parsePace(next);
+                  setPaceText(next);
+                  onUpdate({ ...set, distanceKm: p && set.value ? distanceAtPace(set.value, p) : undefined });
+                }}
+                onBlur={() => { if (pace) setPaceText(formatPace(pace)); }}
                 className={field} />
             </div>
           )}
           {!isMinutes && exercise.tag !== "prehab" && (
             <div className="w-20">
-              <input type="number" inputMode="decimal" placeholder="kg" value={set.weight || ""}
-                onChange={(e) => onUpdate({ ...set, weight: Number.parseFloat(e.target.value) || 0 })}
-                className={field} />
+              <NumField value={set.weight} placeholder="kg" label="kg" onChange={(n) => onUpdate({ ...set, weight: n })} />
             </div>
           )}
           <div className="w-16">
@@ -201,6 +230,9 @@ function SetInput({ exercise, setIndex, set, onUpdate, readOnly }: {
           </div>
         </div>
       </div>
+      {isRun && set.value > 0 && set.distanceKm ? (
+        <p className="text-xs text-faint pl-7 pb-1">{runSetLabel(set)}</p>
+      ) : null}
       {holdTimerActive && <HoldTimer onStop={(sec) => { setHoldTimerActive(false); onUpdate({ ...set, value: sec }); }} />}
     </>
   );
@@ -312,7 +344,7 @@ function ExerciseCard({ exercise, log, onLogUpdate, onStartTimer, readOnly }: {
               <div className="flex-1 flex gap-2">
                 <span className="flex-1 text-center">{isRun ? "Minutes" : isHold ? "Secondes" : "Reps"}</span>
                 {isHold && <span className="w-12" />}
-                <span className="w-20 text-center">{isRun ? "Km" : "Kg"}</span>
+                <span className={`${isRun ? "w-24" : "w-20"} text-center`}>{isRun ? "Allure" : "Kg"}</span>
                 <span className="w-16 text-center">RPE</span>
               </div>
             </div>
@@ -505,13 +537,19 @@ function SessionContent() {
       return;
     }
 
-    const template = getTemplate(templateId);
-    if (!template) { setNotFound(true); setLoaded(true); return; }
-    setDay(template);
-    setExerciseLogs(emptyLogs(template));
-    const draft = readDraft(draftKey);
-    if (draft) applyDraft(draft);
-    setLoaded(true);
+    // The draft lives in localStorage, which only exists in the browser: read it after mount
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const template = getTemplate(templateId);
+      if (!template) { setNotFound(true); setLoaded(true); return; }
+      setDay(template);
+      setExerciseLogs(emptyLogs(template));
+      const draft = readDraft(draftKey);
+      if (draft) applyDraft(draft);
+      setLoaded(true);
+    });
+    return () => { cancelled = true; };
   }, [sessionId, templateId, draftKey, applySession, applyDraft]);
 
   const totalSets = Object.values(exerciseLogs).reduce((n, l) => n + l.sets.filter((s) => s.value > 0).length, 0);

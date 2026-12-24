@@ -2,12 +2,14 @@ import { DayRoutine, ExerciseDef } from "./types";
 import { addDays, mondayOf } from "./dates";
 
 /**
- * 12-week 10 km plan (goal: clean sub-45, i.e. 4:30/km on real distance).
- * Two planned runs a week: Wednesday = quality, Sunday = long easy.
+ * 9-week plan to the 10 km des Champs-Élysées (goal: under 45:00, i.e. 4:30/km).
+ * Two planned runs a week: Wednesday = quality, Sunday = long easy. The race is the last Sunday.
+ * Weeks 1-3 threshold, 4-5 VO2max then threshold, 6-8 race pace, 9 taper.
  */
-export const RUN_PLAN_NAME = "Plan 10 km — objectif sub-45";
+export const RUN_PLAN_NAME = "10 km des Champs-Élysées — objectif sub-45";
 export const RUN_PLAN_START = "2026-12-07"; // Monday of week 1
-export const RUN_PLAN_WEEKS = 12;
+export const RUN_PLAN_WEEKS = 9;
+export const RACE = { name: "10 km des Champs-Élysées", date: "2027-02-07", start: "10 h 30" };
 export const RUN_PLAN_END = addDays(RUN_PLAN_START, RUN_PLAN_WEEKS * 7 - 1);
 
 /** Target paces on real distance, with the effort that goes with each */
@@ -35,13 +37,13 @@ const check = (id: string, name: string, prescription: string, note?: string): E
 const warmup = check("r-warmup", "Footing d'échauffement", `10-15 min à ${pace("easy")} + 3 accélérations de 15 s`);
 const cooldown = check("r-cooldown", "Retour au calme", `5-10 min à ${pace("jog")}`);
 const strides = check("r-strides", "Lignes droites", "6 × 20 s rapide (≈ 4:00/km) · 60-90 s de marche entre");
-const total = run("r-total", "Total de la sortie", "durée + distance de toute la sortie", "Une seule ligne : durée totale et distance, échauffement compris.");
+const total = run("r-total", "Total de la sortie", "durée + allure moyenne de toute la sortie", "Une seule ligne : durée totale et allure moyenne, échauffement compris. La distance est calculée.");
 
-interface Quality { label: string; focus: string; brief: string[]; main: ExerciseDef[]; easy?: boolean }
+interface Quality { label: string; focus: string; brief: string[]; main: ExerciseDef[] }
 
 /** Real steps stay numbered; total duration and caveats become side notes */
 function splitBrief(items: string[]): { brief: string[]; briefNotes: string[] } {
-  const isNote = (s: string) => s.startsWith("Durée totale") || s.startsWith("Pas d'échauffement") || s.startsWith("Si tu ne peux plus") || s.startsWith("Lieu :");
+  const isNote = (s: string) => s.startsWith("Durée totale") || s.startsWith("Pas d'échauffement") || s.startsWith("Si tu ne peux plus") || s.startsWith("Si tu ajoutes") || s.startsWith("Lieu :");
   return { brief: items.filter((s) => !isNote(s)), briefNotes: [...items.filter(isNote), PHONE_NOTE] };
 }
 
@@ -88,24 +90,23 @@ const goalReps = (reps: number, km: number, restMin: number): Quality => {
       COOLDOWN_STEP,
       totalMin((reps * repSec) / 60 + (reps - 1) * restMin),
     ],
-    main: [run("r-main", "Allure objectif", `${reps} × ${km} km à ${pace("goal")} (${repTime} chacune)`, `Régulier, jamais plus vite. ${ONE_LINE} Les minutes en décimal : 4.5 = 4 min 30.`, `${restMin} min`)],
+    main: [run("r-main", "Allure objectif", `${reps} × ${km} km à ${pace("goal")} (${repTime} chacune)`, `Régulier, jamais plus vite. ${ONE_LINE} Durée au format 4:30, allure au format 4:30.`, `${restMin} min`)],
   };
 };
 
-const easyDay = (min: number): Quality => ({
-  label: `Footing facile ${min} min`,
-  focus: "Semaine allégée : récupérer",
-  easy: true,
-  brief: [
-    `${min} min de footing à ${pace("easy")}, d'une traite. ${PACES[0].effort}`,
-    STRIDES_STEP,
-    `Durée totale : environ ${min + 10} min.`,
-  ],
-  main: [run("r-main", "Footing facile", `${min} min à ${pace("easy")}`, PACES[0].effort)],
-});
+/** Race week: a short reminder of race pace, most of the volume removed */
+const sharpen = (): Quality => {
+  const q = goalReps(3, 1, 2);
+  return {
+    ...q,
+    label: "Affûtage — 3 × 1 km",
+    focus: "Semaine de course : garder l'allure, enlever la fatigue",
+    brief: [...q.brief.slice(0, -1), "Durée totale : environ 35 min. Tu dois finir en te disant que c'était trop court.", "Si tu ajoutes un footing cette semaine : 20 min très faciles, vendredi au plus tard."],
+  };
+};
 
 const QUALITY: Quality[] = [
-  tempoReps(3, 8), tempoReps(2, 12), tempoReps(3, 10), easyDay(40),
+  tempoReps(3, 8), tempoReps(2, 12), tempoReps(3, 10),
   hardReps(4),
   {
     label: "Tempo continu 25 min",
@@ -113,15 +114,16 @@ const QUALITY: Quality[] = [
     brief: [WARMUP_STEP, `25 min d'une traite à ${pace("tempo")}. ${PACES[1].effort}`, COOLDOWN_STEP, totalMin(25)],
     main: [run("r-main", "Tempo continu", `25 min à ${pace("tempo")}`, PACES[1].effort)],
   },
-  hardReps(5), easyDay(40),
-  goalReps(5, 1, 2), goalReps(3, 2, 3), goalReps(2, 3, 4), easyDay(30),
+  goalReps(5, 1, 2), goalReps(3, 2, 3), goalReps(2, 3, 4),
+  sharpen(),
 ];
 
-/** Sunday long run minutes; `tempoFinish` = last minutes at tempo */
+/** Sunday long run minutes; `tempoFinish` = last minutes at tempo. The last Sunday is the race. */
 const LONG: { min: number; tempoFinish?: number }[] = [
-  { min: 50 }, { min: 55 }, { min: 60 }, { min: 50 },
-  { min: 65 }, { min: 70, tempoFinish: 10 }, { min: 75, tempoFinish: 10 }, { min: 60 },
-  { min: 70 }, { min: 70 }, { min: 60 }, { min: 0 },
+  { min: 50 }, { min: 55 }, { min: 60 },
+  { min: 65 }, { min: 70, tempoFinish: 10 },
+  { min: 75 }, { min: 70, tempoFinish: 10 }, { min: 50 },
+  { min: 0 },
 ];
 
 /** Distance covered at easy pace, e.g. "8 à 8,5 km" */
@@ -135,13 +137,11 @@ function qualityTemplate(week: number): DayRoutine {
     focus: q.focus,
     tags: ["run"],
     ...splitBrief(q.brief),
-    sections: q.easy
-      ? [{ title: "Sortie", tag: "run", exercises: [...q.main, strides] }]
-      : [
-          { title: "Échauffement", tag: "prehab", exercises: [warmup] },
-          { title: "Séance", tag: "run", exercises: q.main },
-          { title: "Fin de séance", tag: "run", exercises: [cooldown, total] },
-        ],
+    sections: [
+      { title: "Échauffement", tag: "prehab", exercises: [warmup] },
+      { title: "Séance", tag: "run", exercises: q.main },
+      { title: "Fin de séance", tag: "run", exercises: [cooldown, total] },
+    ],
   };
 }
 
@@ -150,19 +150,20 @@ function longTemplate(week: number): DayRoutine {
   if (week === RUN_PLAN_WEEKS) {
     return {
       id,
-      label: `Run S${week} — Test 10 km`,
-      focus: "Objectif : moins de 45:00 sur une distance réelle",
+      label: `Run S${week} — ${RACE.name}`,
+      focus: "Objectif : moins de 45:00",
       tags: ["run"],
       ...splitBrief([
-        "Lieu : piste (25 tours de 400 m) ou course officielle, pour une distance fiable.",
-        WARMUP_STEP,
-        "Km 1 à 7 : 4:30/km pile, pas plus vite. Repères : 1 km en 4:30, 5 km en 22:30, 7 km en 31:30.",
-        "Km 8 à 10 : accélère seulement s'il te reste de la marge. À 4:30/km jusqu'au bout, tu finis en 45:00.",
+        `Lieu : avenue des Champs-Élysées, départ à ${RACE.start}. Arrive 45 min avant.`,
+        `Échauffement, à finir 10 min avant le départ : 10 min de footing facile (${pace("easy")}), puis 3 accélérations de 15 s avec 45 s de marche.`,
+        "Km 1 et 2 : entre 4:30 et 4:35/km. Tout le monde part trop vite : laisse-les partir, tu les reprendras.",
+        "Km 3 à 7 : 4:30/km, régulier. Repères : 5 km en 22:30, 7 km en 31:30. Dans une montée, garde le même effort et laisse l'allure baisser de quelques secondes.",
+        "Km 8 à 10 : accélère s'il te reste de la marge. À 4:30/km jusqu'au bout, tu finis en 45:00.",
         COOLDOWN_STEP,
       ]),
       sections: [
         { title: "Échauffement", tag: "prehab", exercises: [warmup] },
-        { title: "Test", tag: "run", exercises: [run("r-main", "10 km chrono", "10 km à 4:30/km — objectif < 45:00", "Une ligne : ton temps en minutes (44.5 = 44 min 30) et 10 km.")] },
+        { title: "Course", tag: "run", exercises: [run("r-main", "10 km chrono", "10 km à 4:30/km — objectif < 45:00", "Une ligne : ton temps (44:30) et ton allure moyenne (4:27).")] },
         { title: "Fin de séance", tag: "prehab", exercises: [cooldown] },
       ],
     };
@@ -234,12 +235,12 @@ export function runWeekOf(date: string): number | undefined {
   return days / 7 + 1;
 }
 
-/** The two planned runs of the week containing `date`: [Wednesday quality, Sunday long] */
 /** Weeks where the runs move off Wednesday and Sunday: days counted from Monday (0) */
 const MOVED_RUNS: Record<string, { quality: number; long: number }> = {
   "2026-12-14": { quality: 5, long: 1 }, // long run with a friend on Tuesday, quality on Saturday
 };
 
+/** The two planned runs of the week containing `date`, in date order */
 export function runsOfWeek(date: string): { date: string; template: DayRoutine }[] {
   const week = runWeekOf(date);
   if (!week) return [];

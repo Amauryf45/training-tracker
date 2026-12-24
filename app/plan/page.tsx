@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { templates } from "@/lib/templates";
 import { blocks } from "@/lib/program";
-import { easyRunTemplate, PACES, PHONE_NOTE, RUN_PLAN_END, RUN_PLAN_NAME, RUN_PLAN_START, runPlanWeeks } from "@/lib/run-plan";
+import { easyRunTemplate, PACES, PHONE_NOTE, RACE, RUN_PLAN_END, RUN_PLAN_NAME, RUN_PLAN_START, RUN_PLAN_WEEKS, runPlanWeeks } from "@/lib/run-plan";
 import { addDays, formatShort } from "@/lib/dates";
 import { DayRoutine } from "@/lib/types";
 import { ChevronDownIcon } from "@/app/components/icons";
@@ -68,7 +68,7 @@ function PlanTab() {
           {[
             { skill: "Front Lever sans élastique", now: "5-6 s propres (nov.)", next: "Test la semaine du 18 janv.", color: "var(--paper)" },
             { skill: "HSPU libres", now: "≈ 3 singles propres (nov.)", next: "Test la semaine du 18 janv.", color: "var(--paper)" },
-            { skill: "10 km", now: "≈ 47-48 min estimé (déc.)", next: "Moins de 45:00 — test le 28 févr.", color: "var(--bolt)" },
+            { skill: "10 km", now: "≈ 47-48 min estimé (déc.)", next: "Moins de 45:00 aux 10 km des Champs-Élysées, le 7 févr.", color: "var(--bolt)" },
           ].map((t) => (
             <div key={t.skill} className="bg-raised rounded-xl p-3">
               <div className="text-sm font-semibold">{t.skill}</div>
@@ -148,10 +148,13 @@ function CourseTab() {
       <section>
         <h2 className="display text-2xl mb-3">Objectif</h2>
         <div className={card}>
-          <div className="text-sm font-semibold">10 km en moins de 45:00, sur une distance réelle</div>
+          <div className="text-sm font-semibold">Moins de 45:00 aux {RACE.name}</div>
           <p className="text-xs text-[var(--text-dim)] mt-1 leading-relaxed">
-            2 runs par semaine : une séance de qualité le mercredi, une sortie longue facile le week-end. Un 3e run facile en option.
-            Chaque run est soit vraiment facile, soit vraiment dur : plus de sorties « moyennes ».
+            Course le {formatShort(RACE.date)}, départ à {RACE.start}. 45:00, c&apos;est 4:30/km du début à la fin.
+          </p>
+          <p className="text-xs text-[var(--text-dim)] mt-2 leading-relaxed">
+            2 runs fixes par semaine : la séance de qualité le mercredi, la sortie longue facile le dimanche. Un footing facile en plus quand tu peux.
+            Chaque run est soit vraiment facile, soit vraiment dur : pas de sorties « moyennes ».
           </p>
         </div>
       </section>
@@ -173,7 +176,7 @@ function CourseTab() {
       </section>
 
       <section>
-        <h2 className="display text-2xl mb-3">Les 12 semaines</h2>
+        <h2 className="display text-2xl mb-3">Les {RUN_PLAN_WEEKS} semaines</h2>
         <p className="text-xs text-[var(--text-dim)] mb-2">Touche une séance pour voir son déroulé complet.</p>
         <div className="space-y-4">
           {runPlanWeeks.map((w) => (
@@ -185,6 +188,24 @@ function CourseTab() {
                 <SessionDetail day={{ ...w.quality, label: `Mer — ${shortLabel(w.quality.label)}` }} />
                 <SessionDetail day={{ ...w.long, label: `Dim — ${shortLabel(w.long.label)}` }} />
               </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="display text-2xl mb-3">Pourquoi ce plan</h2>
+        <div className={`${card} space-y-3`}>
+          {[
+            { title: "S1 à S3 : le seuil", desc: "Du tempo pour relever la vitesse que tu tiens longtemps. La plus grande part du travail reste facile, une petite part est dure (Seiler 2010 ; Muñoz et al. 2014)." },
+            { title: "S4 et S5 : le moteur, puis le seuil", desc: "4 × 4 min durs : le format qui a le plus fait monter la VO2max en 8 semaines chez Helgerud et al. (2007). Puis 25 min de tempo d'une traite." },
+            { title: "S6 à S8 : l'allure de course", desc: "Des blocs de plus en plus longs à 4:30/km, pour que l'allure devienne familière. On progresse le plus sur ce qu'on répète." },
+            { title: "S9 : l'affûtage", desc: "Volume réduit de moitié environ, intensité gardée : c'est ce qui donne le meilleur gain le jour J dans la méta-analyse de Bosquet et al. (2007)." },
+            { title: "Le jour de la course", desc: "Départ prudent, allure régulière : sur 10 km, les départs trop rapides se paient dans la seconde moitié (Abbiss & Laursen 2008)." },
+          ].map((p) => (
+            <div key={p.title}>
+              <div className="text-sm font-semibold">{p.title}</div>
+              <div className="text-xs text-[var(--text-dim)] leading-relaxed">{p.desc}</div>
             </div>
           ))}
         </div>
